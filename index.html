@@ -909,6 +909,16 @@
     </div>
   </div>
 
+  <!-- 多人比賽結果 -->
+  <div class="modal-overlay hidden" id="race-result-modal">
+    <div class="modal-card">
+      <div class="badge-title">多人競速結算</div>
+      <h1>終點排名</h1>
+      <p id="race-result-note">依到達終點順序發放金幣</p>
+      <div id="race-result-list" style="text-align:left;margin:16px 0;max-height:280px;overflow:auto"></div>
+      <button class="primary-btn" id="btn-race-result-ok" type="button">返回車手中心</button>
+    </div>
+  </div>
 
   <button id="world-menu-btn">🏁 車手中心</button>
   <div id="world-panel">
@@ -2469,6 +2479,19 @@
       hp: 100
     };
 
+    // 多人競速：終點距離、死亡懲罰、完賽狀態
+    const MP_RACE_DISTANCE_M = 2500; // 2.5 km 終點
+    const MP_DEATH_PENALTY_S = 3;
+    const MP_PRIZE = { 1: 15000, 2: 10000, 3: 5000 };
+    const mpRace = {
+      active: false,
+      finished: false,
+      reported: false,
+      penaltyTimer: 0,
+      myPlace: 0,
+      myPrize: 0
+    };
+
     try {
       gameState.bestScore = parseInt(本機存檔.getItem('apex_gt_best') || '0', 10) || 0;
     } catch (_) {}
@@ -2621,6 +2644,63 @@
       ui.gameoverModal.classList.remove('hidden');
     }
 
+    function mpRespawnWithPenalty() {
+      gameState.hp = 100;
+      updateHpUI();
+      phys.speed = 0;
+      phys.lateralVel = 0;
+      phys.steerInput = 0;
+      phys.x = 2.5;
+      phys.throttle = 0;
+      phys.brake = 0;
+      mpRace.penaltyTimer = MP_DEATH_PENALTY_S;
+      showNotif('重生！停罰 3 秒', 'hit');
+      worldToast('車輛損毀，重生中… 停止 3 秒');
+    }
+
+    function handlePlayerDeath() {
+      if (mpRace.active && !mpRace.finished) {
+        mpRespawnWithPenalty();
+      } else {
+        triggerGameOver();
+      }
+    }
+
+    function checkMpFinishLine() {
+      if (!mpRace.active || mpRace.finished || mpRace.reported) return;
+      if (gameState.distanceM < MP_RACE_DISTANCE_M) return;
+      mpRace.finished = true;
+      mpRace.reported = true;
+      phys.speed = 0;
+      showNotif('通過終點！', 'combo');
+      worldToast('你已到達終點，等待排名結算…');
+      if (typeof window.MUTOU_MP?.reportFinish === 'function') {
+        window.MUTOU_MP.reportFinish({
+          name: worldSave.driverName || '車手',
+          distance: gameState.distanceM,
+          timeMs: Date.now()
+        });
+      }
+    }
+
+    function showRaceResults(results, myUid) {
+      const list = document.getElementById('race-result-list');
+      const modal = document.getElementById('race-result-modal');
+      if (!list || !modal) return;
+      const sorted = [...(results || [])].sort((a, b) => (a.place || 99) - (b.place || 99));
+      list.innerHTML = sorted.map(r => {
+        const prize = r.coins || MP_PRIZE[r.place] || 0;
+        const me = r.uid === myUid ? '　← 你' : '';
+        const medal = r.place === 1 ? '🥇' : r.place === 2 ? '🥈' : r.place === 3 ? '🥉' : `#${r.place}`;
+        return `<div style="padding:10px 12px;margin:6px 0;border-radius:10px;background:#ffffff10;border:1px solid #ffffff18;display:flex;justify-content:space-between;gap:10px">
+          <span>${medal} ${r.name || '車手'}${me}</span>
+          <b style="color:#fde68a">🪙 ${prize.toLocaleString()}</b>
+        </div>`;
+      }).join('') || '<p class="world-note">尚無完賽資料</p>';
+      modal.classList.remove('hidden');
+      gameState.phase = 'gameover';
+    }
+
     function updateHpUI() {
       const hp = Math.max(0, Math.round(gameState.hp));
       ui.hpTxt.textContent = hp + '%';
@@ -2648,7 +2728,24 @@
     // PHYSICS & WORLD UPDATE
     // =========================================================================
     function updatePhysics(dt) {
-      const playing = gameState.phase === 'playing';
+      // 多人死亡懲罰：停止操控 3 秒
+      if (mpRace.penaltyTimer > 0) {
+        mpRace.penaltyTimer = Math.max(0, mpRace.penaltyTimer - dt);
+        input.gas = false;
+        input.brake = false;
+        input.left = false;
+        input.right = false;
+        phys.speed = 0;
+        phys.lateralVel = 0;
+        phys.throttle = 0;
+        phys.brake = 0;
+        if (Math.ceil(mpRace.penaltyTimer) !== Math.ceil(mpRace.penaltyTimer + dt)) {
+          const sec = Math.ceil(mpRace.penaltyTimer);
+          if (sec > 0) showNotif(`重生倒數 ${sec}`, 'hit');
+        }
+      }
+
+      const playing = gameState.phase === 'playing' && mpRace.penaltyTimer <= 0 && !mpRace.finished;
       const targetThrottle = playing && input.gas ? 1 : 0;
       const target煞車 = playing && input.brake ? 1 : 0;
       let rawSteer = playing ? ((input.right ? 1 : 0) - (input.left ? 1 : 0)) : 0;
@@ -2801,7 +2898,7 @@
             sound.playCrash(0.32);
             gameState.hp -= impactLat * 0.9;
             updateHpUI();
-            if (gameState.hp <= 0) triggerGameOver();
+            if (gameState.hp <= 0) handlePlayerDeath();
           }
         }
         phys.lateralVel *= -0.22;
@@ -2875,6 +2972,7 @@
         if (speedKmh > gameState.topSpeedKmh) {
           gameState.topSpeedKmh = speedKmh;
         }
+        checkMpFinishLine();
       }
 
       if (gameState.comboTimer > 0) {
@@ -2963,7 +3061,7 @@
             gameState.comboTimer = 0;
             updateHpUI();
             if (gameState.hp <= 0) {
-              triggerGameOver();
+              handlePlayerDeath();
             }
           }
         } else if (!car.nearMissed && playerKmh > 105) {
@@ -3127,7 +3225,17 @@
       const kmh = Math.round(Math.abs(phys.speed * 3.6));
       ui.speed.textContent = kmh;
       ui.score.textContent = Math.floor(gameState.score).toLocaleString();
-      ui.dist.textContent = (gameState.distanceM / 1000).toFixed(1) + ' km';
+      if (mpRace.active && !mpRace.finished) {
+        const left = Math.max(0, MP_RACE_DISTANCE_M - gameState.distanceM);
+        ui.dist.textContent = left > 0
+          ? `終點 ${(left / 1000).toFixed(2)} km`
+          : '終點！';
+        if (mpRace.penaltyTimer > 0) {
+          ui.dist.textContent = `重生 ${mpRace.penaltyTimer.toFixed(1)}s`;
+        }
+      } else {
+        ui.dist.textContent = (gameState.distanceM / 1000).toFixed(1) + ' km';
+      }
       if (Math.floor(gameState.distanceM) % 25 === 0 && gameState.distanceM > 0) { if (!window._apexCoinMark || Math.floor(gameState.distanceM/25)!==window._apexCoinMark) { window._apexCoinMark=Math.floor(gameState.distanceM/25); worldCoins(25); } }
 
       if (Math.floor(gameState.score) > gameState.bestScore) {
@@ -3408,6 +3516,7 @@
     function startRaceFromRoom(mapId) {
       document.getElementById('world-panel')?.classList.remove('open');
       document.getElementById('start-modal')?.classList.add('hidden');
+      document.getElementById('race-result-modal')?.classList.add('hidden');
       const map = WORLD_MAPS.find(m => m.id === mapId);
       if (map) {
         scene.background.setHex(map.sky);
@@ -3417,21 +3526,59 @@
         worldSave.selectedMap = mapId;
         saveWorld();
       }
+      mpRace.active = true;
+      mpRace.finished = false;
+      mpRace.reported = false;
+      mpRace.penaltyTimer = 0;
+      mpRace.myPlace = 0;
+      mpRace.myPrize = 0;
       resetGame(true);
-      worldToast('比賽開始！');
+      worldToast('比賽開始！終點 2.5 公里，先到先贏');
+    }
+    function endMpRaceLocal() {
+      mpRace.active = false;
+      mpRace.finished = true;
+    }
+    function awardMpPrize(place, coins) {
+      mpRace.myPlace = place;
+      mpRace.myPrize = coins || 0;
+      if (coins > 0) {
+        worldSave.coins = (worldSave.coins || 0) + coins;
+        saveWorld();
+        renderWorld();
+        worldToast(`第 ${place} 名！獲得 🪙 ${coins.toLocaleString()}`);
+      } else {
+        worldToast(`第 ${place} 名，本次無獎金`);
+      }
     }
     window.MUTOU_MP = {
       getLocalState() {
         return {
           x: phys.x, z: phys.z, speed: phys.speed, hp: gameState.hp,
           carIndex: worldSave.selectedCar || 0, phase: gameState.phase,
-          name: worldSave.driverName || '', mapId: worldSave.selectedMap || 'sunset'
+          name: worldSave.driverName || '', mapId: worldSave.selectedMap || 'sunset',
+          finished: mpRace.finished, distanceM: gameState.distanceM
         };
       },
-      applyRemotePlayers, clearRemoteCars, startRaceFromRoom,
+      applyRemotePlayers, clearRemoteCars, startRaceFromRoom, endMpRaceLocal, awardMpPrize,
+      showRaceResults: (results, myUid) => showRaceResults(results, myUid),
+      isMultiplayerRace: () => mpRace.active,
       getWorldCars: () => WORLD_CARS,
-      getDriverName: () => worldSave.driverName || ''
+      getDriverName: () => worldSave.driverName || '',
+      reportFinish: null
     };
+
+    document.getElementById('btn-race-result-ok')?.addEventListener('click', () => {
+      document.getElementById('race-result-modal')?.classList.add('hidden');
+      mpRace.active = false;
+      resetGame(false);
+      document.getElementById('world-panel')?.classList.add('open');
+      if (typeof openHubTab === 'function') openHubTab('start');
+      else {
+        document.querySelectorAll('.world-tab').forEach(x => x.classList.toggle('active', x.dataset.tab === 'start'));
+        document.querySelectorAll('.world-view').forEach(x => x.classList.toggle('active', x.id === 'view-start'));
+      }
+    });
 
     document.getElementById('crew-register').onclick=()=>crewAuth('register').catch(()=>worldToast('帳號處理失敗，請確認瀏覽器支援安全加密功能'));
     document.getElementById('crew-login').onclick=()=>crewAuth('login').catch(()=>worldToast('登入失敗，請稍後再試'));
@@ -3595,8 +3742,26 @@
       }
       if (data.status === "racing") {
         const local = window.MUTOU_MP && window.MUTOU_MP.getLocalState ? window.MUTOU_MP.getLocalState() : null;
-        if (local && local.phase !== "playing") {
+        if (local && local.phase !== "playing" && !window.MUTOU_MP?.isMultiplayerRace?.()) {
+          window._mpAwarded = false;
+          window._mpResultsShown = false;
           window.MUTOU_MP.startRaceFromRoom(data.mapId || "sunset");
+        }
+      }
+      // 排名結算
+      if (Array.isArray(data.finishResults) && data.finishResults.length > 0) {
+        const myUid = auth.currentUser?.uid;
+        const mine = data.finishResults.find(r => r.uid === myUid);
+        if (mine && window.MUTOU_MP?.awardMpPrize && !window._mpAwarded) {
+          window._mpAwarded = true;
+          window.MUTOU_MP.awardMpPrize(mine.place, mine.coins || 0);
+        }
+        if (data.status === "finished" || data.finishResults.length >= Object.keys(data.players || {}).length) {
+          if (window.MUTOU_MP?.showRaceResults && !window._mpResultsShown) {
+            window._mpResultsShown = true;
+            window.MUTOU_MP.endMpRaceLocal?.();
+            window.MUTOU_MP.showRaceResults(data.finishResults, myUid);
+          }
         }
       }
       updateMultiplayerUI(data);
@@ -3682,8 +3847,58 @@
 
   async function hostStartRace() {
     if (!isHost || !currentRoomId) return;
-    await updateDoc(doc(roomsCol, currentRoomId), { status: "racing", startedAt: serverTimestamp() });
+    window._mpAwarded = false;
+    window._mpResultsShown = false;
+    await updateDoc(doc(roomsCol, currentRoomId), {
+      status: "racing",
+      startedAt: serverTimestamp(),
+      finishResults: [],
+      raceDistanceM: 2500
+    });
   }
+
+  async function reportFinish(payload) {
+    if (!currentRoomId || !auth.currentUser) return;
+    const uid = auth.currentUser.uid;
+    const roomRef = doc(roomsCol, currentRoomId);
+    try {
+      const snap = await getDoc(roomRef);
+      if (!snap.exists()) return;
+      const data = snap.data();
+      const results = Array.isArray(data.finishResults) ? [...data.finishResults] : [];
+      if (results.some(r => r.uid === uid)) return;
+      const place = results.length + 1;
+      const coins = place === 1 ? 15000 : place === 2 ? 10000 : place === 3 ? 5000 : 0;
+      results.push({
+        uid,
+        name: payload?.name || auth.currentUser.email?.split("@")[0] || "車手",
+        place,
+        coins,
+        at: payload?.timeMs || Date.now(),
+        distance: payload?.distance || 0
+      });
+      const playerCount = Object.keys(data.players || {}).length;
+      const patch = { finishResults: results };
+      if (results.length >= playerCount || place >= 3 && results.length >= Math.min(3, playerCount)) {
+        // 全部完賽或前三已出且人少於等於完賽數時，可標記結束
+        if (results.length >= playerCount) patch.status = "finished";
+      }
+      await updateDoc(roomRef, patch);
+      worldToast(place <= 3
+        ? `完賽！目前第 ${place} 名，獎金 🪙 ${coins.toLocaleString()}`
+        : `完賽！目前第 ${place} 名`);
+    } catch (e) {
+      console.error(e);
+      worldToast("回報完賽失敗，請檢查網路");
+    }
+  }
+
+  // 掛到遊戲橋接
+  function bindReportFinish() {
+    if (window.MUTOU_MP) window.MUTOU_MP.reportFinish = reportFinish;
+    else setTimeout(bindReportFinish, 200);
+  }
+  bindReportFinish();
 
   function syncMyPosition(now) {
     if (!multiplayerActive || !currentRoomId || !auth.currentUser) return;
