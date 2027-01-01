@@ -999,25 +999,37 @@
         </div>
       </section>
       <section class="world-view" id="view-multiplayer">
-        <div class="world-card" style="max-width:680px;margin:0 auto">
+        <div class="world-card" style="max-width:720px;margin:0 auto">
           <h3>🌐 線上競速大廳</h3>
-          <p id="mp-status" class="world-note">尚未加入房間。請先登入後建立或加入房間。</p>
+          <p id="mp-status" class="world-note">登入後可建立房間，或從下方伺服器列表一鍵加入。</p>
+
           <div id="mp-lobby" style="display:none;margin:16px 0">
             <div style="font-size:28px;font-weight:900;letter-spacing:4px;color:#7dd3fc" id="mp-room-code">------</div>
-            <p style="margin:8px 0 16px">房間代碼（分享給好友）</p>
+            <p style="margin:8px 0 16px">目前房間（也可分享代碼給好友）</p>
             <div id="mp-player-list" style="text-align:left;margin-bottom:16px"></div>
             <button class="world-action primary" id="mp-start-btn" style="display:none" type="button">開始比賽</button>
             <button class="world-action" id="mp-leave-btn" type="button">離開房間</button>
           </div>
+
           <div id="mp-actions">
-            <button class="world-action primary" id="mp-create-btn" type="button">建立房間</button>
-            <div style="display:flex;gap:8px;margin-top:12px">
-              <input id="mp-join-code" placeholder="輸入房間代碼" maxlength="6"
-                     style="flex:1;padding:12px;border-radius:10px;border:1px solid #64748b;background:#0f172a;color:white;text-transform:uppercase;letter-spacing:2px">
-              <button class="world-action" id="mp-join-btn" type="button">加入</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+              <button class="world-action primary" id="mp-create-btn" type="button">建立房間</button>
+              <button class="world-action" id="mp-refresh-btn" type="button">🔄 重新搜尋</button>
             </div>
+            <div style="text-align:left;margin:8px 0 6px;font-weight:800;color:#7dd3fc">伺服器列表</div>
+            <div id="mp-server-list" style="text-align:left;max-height:320px;overflow:auto;margin-bottom:12px">
+              <p class="world-note">按「重新搜尋」載入可加入的房間</p>
+            </div>
+            <details style="margin-top:8px">
+              <summary style="cursor:pointer;color:#94a3b8;font-size:12px">進階：手動輸入房間代碼</summary>
+              <div style="display:flex;gap:8px;margin-top:10px">
+                <input id="mp-join-code" placeholder="輸入房間代碼" maxlength="6"
+                       style="flex:1;padding:12px;border-radius:10px;border:1px solid #64748b;background:#0f172a;color:white;text-transform:uppercase;letter-spacing:2px">
+                <button class="world-action" id="mp-join-btn" type="button">加入</button>
+              </div>
+            </details>
           </div>
-          <p class="world-note">使用 Firebase 房間同步位置。請部署到網站後用 Chrome 測試。</p>
+          <p class="world-note">不用打密碼：從伺服器列表點「加入」即可。比賽結束後房主可再按「開始比賽」續比。</p>
         </div>
       </section>
       <p class="world-note">存檔使用此瀏覽器的 本機存檔。清除瀏覽器資料或換裝置，進度不會自動同步。</p>
@@ -3744,7 +3756,7 @@
   } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
   import {
     getFirestore, doc, setDoc, updateDoc, deleteDoc, getDoc, onSnapshot,
-    collection, serverTimestamp
+    collection, getDocs, query, limit, serverTimestamp
   } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
   const firebaseConfig = {
@@ -3790,7 +3802,7 @@
     const startBtn = document.getElementById("mp-start-btn");
     if (!statusEl) return;
     if (!currentRoomId) {
-      statusEl.textContent = "尚未加入房間。請先登入後建立或加入房間。";
+      statusEl.textContent = "尚未加入房間。從伺服器列表點「加入」，或自己建立房間。";
       if (lobbyEl) lobbyEl.style.display = "none";
       if (actionsEl) actionsEl.style.display = "block";
       return;
@@ -3809,10 +3821,69 @@
           return `<div style="padding:8px 0;border-bottom:1px solid #ffffff15">${isMe ? "➤ " : ""}${p.name || "車手"} · ${carName}${hostTag}</div>`;
         }).join("");
       }
-      if (startBtn) startBtn.style.display = isHost && roomData.status === "waiting" ? "block" : "none";
-      statusEl.textContent = roomData.status === "waiting"
-        ? `等待中 · ${Object.keys(players).length} 位車手`
-        : "比賽進行中";
+      // 等待中或已結束都可再開始（續比），比賽進行中隱藏
+      const canStart = isHost && (roomData.status === "waiting" || roomData.status === "finished");
+      if (startBtn) {
+        startBtn.style.display = canStart ? "block" : "none";
+        startBtn.textContent = roomData.status === "finished" ? "再來一場（續比）" : "開始比賽";
+      }
+      const n = Object.keys(players).length;
+      if (roomData.status === "waiting") statusEl.textContent = `等待中 · ${n} 位車手`;
+      else if (roomData.status === "racing") statusEl.textContent = `比賽進行中 · ${n} 位車手`;
+      else if (roomData.status === "finished") statusEl.textContent = `本場已結束 · 房主可按續比 · ${n} 位車手`;
+      else statusEl.textContent = `房間中 · ${n} 位車手`;
+    }
+  }
+
+  async function refreshServerList() {
+    const box = document.getElementById("mp-server-list");
+    if (!box) return;
+    if (!auth.currentUser) {
+      box.innerHTML = `<p class="world-note">請先登入後再搜尋房間</p>`;
+      return;
+    }
+    box.innerHTML = `<p class="world-note">搜尋中…</p>`;
+    try {
+      const snap = await getDocs(query(roomsCol, limit(40)));
+      const rows = [];
+      snap.forEach(docSnap => {
+        const d = docSnap.data() || {};
+        const id = docSnap.id;
+        const players = d.players || {};
+        const count = Object.keys(players).length;
+        const maxP = d.maxPlayers || 8;
+        const status = d.status || "waiting";
+        // 只列出可加入：等待中；已結束也可進去等續比
+        if (status !== "waiting" && status !== "finished") return;
+        if (count >= maxP) return;
+        const hostName = Object.entries(players).find(([uid]) => uid === d.hostUid)?.[1]?.name
+          || Object.values(players)[0]?.name
+          || "房主";
+        const statusLabel = status === "finished" ? "可續比" : "等待中";
+        rows.push({ id, count, maxP, hostName, status, statusLabel });
+      });
+      if (!rows.length) {
+        box.innerHTML = `<p class="world-note">目前沒有可加入的房間，請建立一個新房間。</p>`;
+        return;
+      }
+      box.innerHTML = rows.map(r => `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin:6px 0;border-radius:12px;background:#ffffff0c;border:1px solid #ffffff18">
+          <div style="min-width:0">
+            <div style="font-weight:800">${r.id} <span style="color:#94a3b8;font-weight:600;font-size:12px">· ${r.statusLabel}</span></div>
+            <div style="font-size:12px;color:#94a3b8;margin-top:2px">房主 ${r.hostName} · ${r.count}/${r.maxP} 人</div>
+          </div>
+          <button class="world-action primary mp-quick-join" type="button" data-room="${r.id}" style="width:auto;margin:0;padding:8px 14px;flex-shrink:0">加入</button>
+        </div>
+      `).join("");
+      box.querySelectorAll(".mp-quick-join").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-room");
+          joinRoom(id).catch(e => { console.error(e); worldToast("加入房間失敗"); });
+        });
+      });
+    } catch (e) {
+      console.error(e);
+      box.innerHTML = `<p class="world-note">搜尋失敗，請確認已登入且 Firestore 規則允許讀取 rooms。</p>`;
     }
   }
 
@@ -3830,11 +3901,14 @@
         window.MUTOU_MP.applyRemotePlayers(data.players || {}, myUid);
       }
       if (data.status === "racing") {
-        const local = window.MUTOU_MP && window.MUTOU_MP.getLocalState ? window.MUTOU_MP.getLocalState() : null;
-        if (local && local.phase !== "playing" && !window.MUTOU_MP?.isMultiplayerRace?.()) {
+        const token = data.startedAt?.seconds || data.startedAt?.toMillis?.() || JSON.stringify(data.startedAt) || "race";
+        // 新一場（含續比）用 startedAt 當標記，強制全員重新開跑
+        if (window._mpRaceToken !== token) {
+          window._mpRaceToken = token;
           window._mpAwarded = false;
           window._mpResultsShown = false;
-          window.MUTOU_MP.startRaceFromRoom(data.mapId || "sunset");
+          document.getElementById("race-result-modal")?.classList.add("hidden");
+          window.MUTOU_MP?.startRaceFromRoom?.(data.mapId || "sunset");
         }
       }
       // 排名：完賽者可看榜／觀戰／回大廳；其他人繼續跑
@@ -3896,7 +3970,8 @@
     const snap = await getDoc(roomRef);
     if (!snap.exists()) { worldToast("找不到這個房間"); return; }
     const data = snap.data();
-    if (data.status !== "waiting") { worldToast("這個房間已經開始比賽"); return; }
+    if (data.status === "racing") { worldToast("這個房間比賽進行中，請等下一場或選其他房"); return; }
+    if (data.status !== "waiting" && data.status !== "finished") { worldToast("這個房間目前無法加入"); return; }
     if (Object.keys(data.players || {}).length >= (data.maxPlayers || 8)) { worldToast("房間已滿"); return; }
     const uid = auth.currentUser.uid;
     const local = window.MUTOU_MP && window.MUTOU_MP.getLocalState ? window.MUTOU_MP.getLocalState() : {};
@@ -3949,6 +4024,7 @@
       finishResults: [],
       raceDistanceM: 2500
     });
+    worldToast("比賽開始！結束後可再按「再來一場」續比");
   }
 
   async function reportFinish(payload) {
@@ -4020,16 +4096,26 @@
   document.getElementById("mp-create-btn")?.addEventListener("click", () => {
     createRoom().catch(e => { console.error(e); worldToast("建立房間失敗"); });
   });
+  document.getElementById("mp-refresh-btn")?.addEventListener("click", () => {
+    refreshServerList();
+  });
   document.getElementById("mp-join-btn")?.addEventListener("click", () => {
     joinRoom(document.getElementById("mp-join-code")?.value || "").catch(e => { console.error(e); worldToast("加入房間失敗"); });
   });
-  document.getElementById("mp-leave-btn")?.addEventListener("click", () => leaveRoom(true));
+  document.getElementById("mp-leave-btn")?.addEventListener("click", () => {
+    leaveRoom(true).then(() => refreshServerList());
+  });
   document.getElementById("mp-start-btn")?.addEventListener("click", () => {
     hostStartRace().catch(e => { console.error(e); worldToast("開始比賽失敗"); });
   });
   document.getElementById("mp-join-code")?.addEventListener("keydown", (e) => {
     if (e.key === "Enter") document.getElementById("mp-join-btn")?.click();
   });
+  // 打開多人頁時自動搜尋一次
+  document.querySelector('.world-tab[data-tab="multiplayer"]')?.addEventListener("click", () => {
+    setTimeout(() => { if (!currentRoomId) refreshServerList(); }, 50);
+  });
+  setTimeout(() => refreshServerList(), 800);
 
   function showAuthError(error) {
     const messages = {
