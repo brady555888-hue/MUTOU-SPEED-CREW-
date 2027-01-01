@@ -2290,19 +2290,25 @@
 
         const lane = i % 4;
         const speedBase = type === 'truck' ? (19 + Math.random() * 5) : (22 + lane * 3.5 + Math.random() * 7);
-        const zStart = -65 - i * 32 - Math.random() * 14;
+        const zStart = -65 - i * 28 - Math.random() * 18;
+        // 車道內偏移，不要整排卡在正中間
+        const laneOffset = (Math.random() - 0.5) * 1.8;
+        const startX = LANE_CENTERS[lane] + laneOffset;
 
-        v.mesh.position.set(LANE_CENTERS[lane], 0, zStart);
+        v.mesh.position.set(startX, 0, zStart);
+        v.mesh.rotation.y = (Math.random() - 0.5) * 0.04;
         trafficPool.push({
           ...v,
           lane,
-          targetX: LANE_CENTERS[lane],
-          x: LANE_CENTERS[lane],
+          targetX: startX,
+          x: startX,
           z: zStart,
           speed: speedBase, // m/s moving forward (-Z)
           baseSpeed: speedBase,
           nearMissed: false,
-          hitCooldown: 0
+          hitCooldown: 0,
+          wobblePhase: Math.random() * Math.PI * 2,
+          wobbleAmp: 0.25 + Math.random() * 0.55
         });
       }
     }
@@ -2335,13 +2341,17 @@
       }
 
       const lane = candidateLanes[Math.floor(Math.random() * candidateLanes.length)];
+      const laneOffset = (Math.random() - 0.5) * 1.8;
       car.lane = lane;
-      car.targetX = LANE_CENTERS[lane];
+      car.targetX = LANE_CENTERS[lane] + laneOffset;
       car.x = car.targetX;
       car.speed = car.baseSpeed * (0.9 + Math.random() * 0.22);
       car.nearMissed = false;
       car.hitCooldown = 0;
+      car.wobblePhase = Math.random() * Math.PI * 2;
+      car.wobbleAmp = 0.25 + Math.random() * 0.55;
       car.mesh.position.set(car.x, 0, car.z);
+      car.mesh.rotation.y = (Math.random() - 0.5) * 0.05;
     }
 
     // =========================================================================
@@ -2597,7 +2607,7 @@
       gameState.comboTimer = 0;
       gameState.hp = 100;
 
-      phys.x = 2.5;
+      phys.x = 2.5 + (Math.random() - 0.5) * 0.9;
       phys.z = 0;
       phys.speed = startImmediately ? 18 : 0; // Rolling start at ~65 km/h feels thrilling!
       phys.lateralVel = 0;
@@ -2652,7 +2662,9 @@
       phys.speed = 0;
       phys.lateralVel = 0;
       phys.steerInput = 0;
-      phys.x = 2.5;
+      // 重生到隨機車道，加一點偏移，避免永遠卡在路正中
+      const lane = LANE_CENTERS[Math.floor(Math.random() * LANE_CENTERS.length)];
+      phys.x = lane + (Math.random() - 0.5) * 1.2;
       phys.throttle = 0;
       phys.brake = 0;
       mpRace.penaltyTimer = MP_DEATH_PENALTY_S;
@@ -2780,7 +2792,11 @@
         const nearest=laneCenters.reduce((best,x,i)=>Math.abs(x-phys.x)<Math.abs(laneCenters[best]-phys.x)?i:best,0);
         let chosen=nearest, bestRisk=Infinity;
         for(let i=0;i<laneCenters.length;i++){let risk=Math.abs(laneCenters[i]-phys.x)*.12;for(const car of trafficPool){const dz=Math.abs(car.z-phys.z);if(dz<48&&car.lane===i)risk+=(48-dz)*1.8;}if(risk<bestRisk){bestRisk=risk;chosen=i;}}
-        aiLaneTarget=chosen;rawSteer=Math.max(-1,Math.min(1,(laneCenters[chosen]-phys.x)*.48));
+        aiLaneTarget=chosen;
+        // 目標略偏離正中，避免 AI 把車鎖死在車道中心
+        const bias = Math.sin(performance.now()*0.0012 + chosen)*0.35;
+        const targetX = laneCenters[chosen] + bias;
+        rawSteer=Math.max(-1,Math.min(1,(targetX-phys.x)*.42));
       }
 
       phys.throttle += (targetThrottle - phys.throttle) * Math.min(1, dt * 12);
@@ -2881,6 +2897,10 @@
       // Prevent tiny jitter near zero
       if (Math.abs(phys.speed) < 0.08 && phys.throttle < 0.05 && phys.brake < 0.05) {
         phys.speed = 0;
+      }
+      // 防卡死：有油門卻幾乎不動時給一點推力（排除重生罰停）
+      if (playing && phys.throttle > 0.4 && Math.abs(phys.speed) < 0.35 && mpRace.penaltyTimer <= 0) {
+        phys.speed = Math.max(phys.speed, 4.5);
       }
 
       // ---- 3. SPEED-SENSITIVE STEERING (Harder / Heavier at High Speed!) ----
@@ -3034,6 +3054,19 @@
         }
         car.speed += (desiredSpeed - car.speed) * Math.min(1, dt * 3.5);
         car.z -= car.speed * dt;
+
+        // 車道內左右微移，避免永遠卡在正中間
+        car.wobblePhase = (car.wobblePhase || 0) + dt * (0.7 + (car.wobbleAmp || 0.4));
+        const wobble = Math.sin(car.wobblePhase) * (car.wobbleAmp || 0.4);
+        const desiredX = (car.targetX || LANE_CENTERS[car.lane] || 0) + wobble * 0.35;
+        car.x += (desiredX - car.x) * Math.min(1, dt * 1.8);
+        // 限制在可行車範圍，不要鑽進護欄
+        const maxX = MAX_PLAYABLE_X - 0.2;
+        if (car.x > maxX) car.x = maxX;
+        if (car.x < -maxX) car.x = -maxX;
+
+        const yaw = THREE.MathUtils.clamp((desiredX - car.x) * 0.08, -0.12, 0.12);
+        car.mesh.rotation.y += (yaw - car.mesh.rotation.y) * Math.min(1, dt * 4);
         car.mesh.position.set(car.x, 0, car.z);
 
         // Spin traffic wheels
