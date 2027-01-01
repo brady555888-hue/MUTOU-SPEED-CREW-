@@ -660,7 +660,7 @@
 @media(max-width:600px){#world-menu-btn{top:68px;right:10px;padding:9px 11px;font-size:11px}#world-panel{padding:8px}.world-shell{padding:14px}.world-head h2{font-size:23px}.world-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.world-card{padding:10px}.world-card h3{font-size:13px}.world-card p{font-size:11px}.world-action{font-size:11px;padding:9px 6px}}
 
 
-#view-garage{display:grid;grid-template-columns:minmax(250px,.82fr) minmax(0,1.5fr);column-gap:16px;align-items:start}
+#view-garage.active{display:grid;grid-template-columns:minmax(250px,.82fr) minmax(0,1.5fr);column-gap:16px;align-items:start}
 #view-garage>div:first-child{grid-column:1/-1}
 #view-garage .garage-showcase{grid-column:2;grid-row:2;position:sticky;top:12px;display:flex;flex-direction:column;margin:0}
 #view-garage .garage-preview-stage{width:100%;height:310px}
@@ -673,7 +673,7 @@
 #view-garage .car-card .car-meta,#view-garage .car-card .car-actions{grid-column:2}
 #view-garage>.world-note{grid-column:1/-1}
 .world-tab{white-space:nowrap}
-@media(max-width:720px){#view-garage{display:flex;flex-direction:column}#view-garage .garage-showcase{order:1;position:static;width:100%}#view-garage #garage-grid{order:2;max-height:none;width:100%}#view-garage .garage-preview-stage{height:230px}}
+@media(max-width:720px){#view-garage.active{display:flex;flex-direction:column}#view-garage .garage-showcase{order:1;position:static;width:100%}#view-garage #garage-grid{order:2;max-height:none;width:100%}#view-garage .garage-preview-stage{height:230px}}
 
 /* MUTOU cinematic wood-slice intro */
 #mutou-intro{
@@ -902,6 +902,7 @@
         </div>
       </div>
       <button class="primary-btn" id="btn-play-again">再次出發</button>
+      <button class="primary-btn" id="btn-go-home" type="button" style="margin-top:10px;background:#17263c">🏠 返回首頁</button>
     </div>
   </div>
 
@@ -911,7 +912,7 @@
     <div class="world-shell">
       <div class="world-head">
         <div><div style="color:#7dd3fc;font-size:11px;font-weight:900;letter-spacing:3px">木頭飆車團 · 世界車庫</div><h2>車手中心</h2></div>
-        <div><div class="world-wallet">🪙 <span id="world-coins">0</span> 金幣</div><button class="world-action world-close" id="world-close">關閉 ✕</button></div>
+        <div><div class="world-wallet">🪙 <span id="world-coins">0</span> 金幣</div></div>
       </div>
       <div class="world-tabs">
         <button class="world-tab active" data-tab="start">🏁 開始遊戲</button>
@@ -3361,14 +3362,14 @@
     document.getElementById('btn-autopilot').onclick=()=>{aiLaneAssist=!aiLaneAssist;document.getElementById('btn-autopilot').classList.toggle('active',aiLaneAssist);worldToast(aiLaneAssist?'AI 車道輔助已啟動':'AI 車道輔助已關閉');};
     document.getElementById('hub-start-drive').onclick=()=>{document.getElementById('world-panel').classList.remove('open');document.getElementById('start-modal').classList.remove('hidden');};
     document.getElementById('world-menu-btn').onclick=()=>{document.getElementById('world-panel').classList.add('open');openHubTab('start');};
-    document.getElementById('world-close').onclick=()=>document.getElementById('world-panel').classList.remove('open');
     const openHubTab=(tab)=>{document.querySelectorAll('.world-tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));document.querySelectorAll('.world-view').forEach(x=>x.classList.toggle('active',x.id==='view-'+tab));};
     document.querySelectorAll('.world-tab').forEach(b=>b.onclick=()=>openHubTab(b.dataset.tab));
     document.querySelectorAll('[data-goto-tab]').forEach(b=>b.onclick=()=>openHubTab(b.dataset.gotoTab));
+    document.getElementById('btn-go-home').onclick=()=>{resetGame(false);renderWorld();document.getElementById('world-panel').classList.add('open');openHubTab('start');};
     document.getElementById('hub-ai-toggle')?.addEventListener('click',()=>{aiLaneAssist=!aiLaneAssist;document.getElementById('btn-autopilot')?.classList.toggle('active',aiLaneAssist);worldToast(aiLaneAssist?'AI 車道輔助已啟動':'AI 車道輔助已關閉');});
     document.getElementById('local-best-score').textContent=localStorage.getItem('mutou_best_score')||'0';
     document.getElementById('claim-daily').onclick=()=>{if(worldSave.lastClaim===dayKey)return;worldSave.lastClaim=dayKey;worldSave.streak++;worldSave.coins+=3000;saveWorld();renderWorld();worldToast('每日獎勵已領取：+3,000 金幣');};
-    const worldPanel=document.getElementById('world-panel');worldPanel.addEventListener('click',e=>{if(e.target===worldPanel)worldPanel.classList.remove('open');});
+    const worldPanel=document.getElementById('world-panel');
     applyCarLook(playerCar,WORLD_CARS[worldSave.selectedCar]||WORLD_CARS[0],worldSave.selectedCar);
     renderWorld();
 
