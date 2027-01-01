@@ -1061,6 +1061,15 @@
                 <button class="world-action" id="mp-leave-btn" type="button" style="flex:1;min-width:120px;background:#7f1d1d;border-color:#fca5a566">離開房間</button>
               </div>
               <p class="world-note" style="margin-top:12px;margin-bottom:0">房主開始後，會等所有人進入畫面，再倒數 3 秒一起開跑。結束後可按「再來一場」續比。</p>
+              <div style="margin-top:16px;padding-top:14px;border-top:1px solid #ffffff18">
+                <div style="font-size:12px;font-weight:800;color:#fde68a;margin-bottom:8px">💰 金幣交易</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                  <select id="mp-trade-target" style="flex:1;min-width:120px;padding:10px;border-radius:10px;border:1px solid #64748b;background:#0f172a;color:#fff"></select>
+                  <input id="mp-trade-amount" type="number" min="1" step="100" placeholder="金額" style="width:110px;padding:10px;border-radius:10px;border:1px solid #64748b;background:#0f172a;color:#fff">
+                  <button class="world-action primary" id="mp-trade-send" type="button" style="width:auto;margin:0;padding:10px 14px">轉帳</button>
+                </div>
+                <p class="world-note" style="margin:8px 0 0">把金幣轉給同房間其他車手。雙方都要在線才收得到。</p>
+              </div>
             </div>
           </div>
 
@@ -2375,7 +2384,20 @@
         scene.add(v.mesh);
 
         const lane = i % 4;
-        const speedBase = type === 'truck' ? (19 + Math.random() * 5) : (22 + lane * 3.5 + Math.random() * 7);
+        // 每台車個性不同：慢車／快車／卡車差異拉大
+        let speedBase;
+        if (type === 'truck') {
+          speedBase = 14 + Math.random() * 8;           // 約 50–80 km/h
+        } else if (type === 'suv') {
+          speedBase = 20 + Math.random() * 14;          // 約 72–122 km/h
+        } else {
+          speedBase = 18 + lane * 2.5 + Math.random() * 20; // 房車更散
+        }
+        // 偶爾出現超慢或超快車
+        const personality = Math.random();
+        if (personality < 0.12) speedBase *= 0.55;      // 龜速
+        else if (personality > 0.88) speedBase *= 1.35; // 飆仔
+        const accelRate = 1.2 + Math.random() * 4.5;    // 加減速反應不同
         const zStart = -65 - i * 28 - Math.random() * 18;
         // 車道內偏移，不要整排卡在正中間
         const laneOffset = (Math.random() - 0.5) * 1.8;
@@ -2385,12 +2407,14 @@
         v.mesh.rotation.y = (Math.random() - 0.5) * 0.04;
         trafficPool.push({
           ...v,
+          type,
           lane,
           targetX: startX,
           x: startX,
           z: zStart,
-          speed: speedBase, // m/s moving forward (-Z)
+          speed: speedBase * (0.85 + Math.random() * 0.3),
           baseSpeed: speedBase,
+          accelRate,
           nearMissed: false,
           hitCooldown: 0,
           wobblePhase: Math.random() * Math.PI * 2,
@@ -2431,7 +2455,17 @@
       car.lane = lane;
       car.targetX = LANE_CENTERS[lane] + laneOffset;
       car.x = car.targetX;
-      car.speed = car.baseSpeed * (0.9 + Math.random() * 0.22);
+      // 回收時重抽速度個性，避免後面一排都一樣快
+      const typeFactor = car.type === 'truck' ? (14 + Math.random() * 8)
+        : car.type === 'suv' ? (20 + Math.random() * 14)
+        : (18 + Math.random() * 22);
+      let speedBase = typeFactor;
+      const personality = Math.random();
+      if (personality < 0.12) speedBase *= 0.55;
+      else if (personality > 0.88) speedBase *= 1.35;
+      car.baseSpeed = speedBase;
+      car.accelRate = 1.2 + Math.random() * 4.5;
+      car.speed = speedBase * (0.75 + Math.random() * 0.4);
       car.nearMissed = false;
       car.hitCooldown = 0;
       car.wobblePhase = Math.random() * Math.PI * 2;
@@ -3222,7 +3256,7 @@
       for (const car of trafficPool) {
         if (car.hitCooldown > 0) car.hitCooldown -= dt;
 
-        // Traffic slows down if right behind another slower vehicle in the same lane
+        // 每台車加減速節奏不同；前方慢車才減速
         let desiredSpeed = car.baseSpeed;
         for (const other of trafficPool) {
           if (other === car || other.lane !== car.lane) continue;
@@ -3231,7 +3265,8 @@
             desiredSpeed = Math.min(desiredSpeed, other.speed * 0.94);
           }
         }
-        car.speed += (desiredSpeed - car.speed) * Math.min(1, dt * 3.5);
+        const rate = car.accelRate || 2.5;
+        car.speed += (desiredSpeed - car.speed) * Math.min(1, dt * rate);
         car.z -= car.speed * dt;
 
         // 車道內左右微移，避免永遠卡在正中間
@@ -3555,7 +3590,7 @@
       {name:'毒液 X',price:2750000,color:0x65a30d,accent:0xd9f99d,power:208,desc:'極致寬體與高速下壓力',className:'極限超跑',shape:'wide',width:1.16,length:1.1,bodyHeight:.9,bodyLength:1.1,roofHeight:.82,wingWidth:1.45,icon:'☣️'},
       {name:'星際原型',price:3100000,color:0x64748b,accent:0x38bdf8,power:215,desc:'未來科技原型競速車',className:'原型賽車',shape:'prototype',width:1.12,length:1.14,bodyHeight:.86,bodyLength:1.12,roofHeight:.78,wingWidth:1.5,icon:'🚀'},
       {name:'天際線 R',price:3500000,color:0x1d4ed8,accent:0xfbbf24,power:222,desc:'高速公路王者級巡航跑車',className:'公路旗艦',shape:'sport',width:1.1,length:1.12,bodyHeight:.96,bodyLength:1.1,roofHeight:.9,wingWidth:1.28,icon:'🌠'},
-      {name:'管理員・制裁者',price:0,color:0xfbbf24,accent:0x111827,power:320,desc:'管理員專用・超高輸出',className:'管理員',shape:'hyper',width:1.18,length:1.16,bodyHeight:.92,bodyLength:1.14,roofHeight:.8,wingWidth:1.55,icon:'👑',adminOnly:true}
+      {name:'管理員・制裁者',price:0,color:0xfbbf24,accent:0x111827,power:420,desc:'管理員專用・極致加速與極速',className:'管理員',shape:'hyper',width:1.18,length:1.16,bodyHeight:.92,bodyLength:1.14,roofHeight:.8,wingWidth:1.55,icon:'👑',adminOnly:true}
     ];
     const WORLD_MAPS = [
       {id:'sunset',name:'黃金海岸',price:0,sky:0xcfa88a,ground:0x3a5330,road:0x24272d,desc:'原始夕陽公路',owned:true,icon:'🌅'},
@@ -3709,8 +3744,12 @@
     function getSelectedPowerMultiplier(){return 1+Math.pow(getSelectedPowerProgress(),1.15)*1.35;}
     function getSelectedSpeedMultiplier(){
       const base = 1 + getSelectedPowerProgress() * 0.20;
-      if (window.MUTOU_ADMIN?.godSpeed) return base * 4.5;
-      return base;
+      const car = WORLD_CARS[worldSave.selectedCar];
+      // 管理員車本身再快一截；開無限速度再疊加
+      let m = base;
+      if (car?.adminOnly && window.MUTOU_ADMIN?.enabled) m *= 1.55;
+      if (window.MUTOU_ADMIN?.godSpeed) m *= 4.5;
+      return m;
     }
     let garagePreviewRenderer=null,garagePreviewScene=null,garagePreview切換視角=null,garagePreviewCar=null;
     function initGaragePreview(){
@@ -4016,6 +4055,22 @@
         };
       },
       getLocalUid: () => window.__mutouUid || 'local',
+      getLocalCoins: () => Math.max(0, Number(worldSave.coins) || 0),
+      spendTradeCoins(amount) {
+        const amt = Math.floor(Number(amount) || 0);
+        if (amt <= 0) return;
+        worldSave.coins = Math.max(0, (Number(worldSave.coins) || 0) - amt);
+        saveWorld();
+        renderWorld();
+      },
+      applyTradeCoins(amount, fromName) {
+        const amt = Math.floor(Number(amount) || 0);
+        if (amt <= 0) return;
+        worldSave.coins = (Number(worldSave.coins) || 0) + amt;
+        saveWorld();
+        renderWorld();
+        worldToast(`收到 ${fromName || '車手'} 轉來的 🪙 ${amt.toLocaleString()}`);
+      },
       applyRemotePlayers, clearRemoteCars, startRaceFromRoom, endMpRaceLocal, awardMpPrize,
       applyRaceSyncState,
       showRaceResults: (results, myUid, opts) => showRaceResults(results, myUid, opts),
@@ -4184,6 +4239,17 @@
   let hostPhaseLock = ""; // 避免房主重複寫 countdown/go
   const SYNC_INTERVAL_RACE_MS = 160;   // 比賽中位置同步間隔
   const SYNC_INTERVAL_LOBBY_MS = 999999; // 大廳不同步位置
+  const processedTradeIds = new Set();
+  try {
+    const raw = localStorage.getItem('mutou_processed_trades') || '[]';
+    JSON.parse(raw).forEach(id => processedTradeIds.add(id));
+  } catch (_) {}
+  function rememberTradeId(id) {
+    processedTradeIds.add(id);
+    try {
+      localStorage.setItem('mutou_processed_trades', JSON.stringify([...processedTradeIds].slice(-80)));
+    } catch (_) {}
+  }
 
   function generateRoomCode() {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -4296,6 +4362,20 @@
       if (startBtn) {
         startBtn.style.display = canStart ? "block" : "none";
         startBtn.textContent = status === "finished" ? "🏁 再來一場（續比）" : "🏁 開始比賽";
+      }
+
+      // 金幣交易：更新可轉帳對象
+      const tradeSel = document.getElementById("mp-trade-target");
+      if (tradeSel) {
+        const myUid = auth.currentUser?.uid;
+        const opts = Object.entries(players)
+          .filter(([uid]) => uid !== myUid)
+          .map(([uid, p]) => `<option value="${uid}">${p.name || "車手"}</option>`);
+        const prev = tradeSel.value;
+        tradeSel.innerHTML = opts.length
+          ? opts.join("")
+          : `<option value="">（房間內沒有其他人）</option>`;
+        if (prev && [...tradeSel.options].some(o => o.value === prev)) tradeSel.value = prev;
       }
 
       let phaseText = "等待中";
@@ -4524,10 +4604,96 @@
         }
       }
       updateMultiplayerUI(data);
+      // 處理收到的金幣交易
+      processIncomingTrades(data.trades || []);
     }, (err) => {
       console.error(err);
       worldToast("房間監聽失敗，請檢查 Firestore 規則與網路");
     });
+  }
+
+  function processIncomingTrades(trades) {
+    if (!Array.isArray(trades) || !auth.currentUser) return;
+    const myUid = auth.currentUser.uid;
+    let gained = 0;
+    trades.forEach(t => {
+      if (!t || !t.id || t.toUid !== myUid) return;
+      if (processedTradeIds.has(t.id)) return;
+      const amt = Math.floor(Number(t.amount) || 0);
+      if (amt <= 0) return;
+      rememberTradeId(t.id);
+      gained += amt;
+      if (window.MUTOU_MP?.applyTradeCoins) {
+        window.MUTOU_MP.applyTradeCoins(amt, t.fromName || "車手");
+      } else {
+        try {
+          const key = 'apex_world_save_v1';
+          const old = JSON.parse(localStorage.getItem(key) || '{}');
+          old.coins = (Number(old.coins) || 0) + amt;
+          localStorage.setItem(key, JSON.stringify(old));
+        } catch (_) {}
+        worldToast(`收到 ${t.fromName || "車手"} 轉來的 🪙 ${amt.toLocaleString()}`);
+      }
+    });
+    if (gained > 0) {
+      // toast already in applyTradeCoins
+    }
+  }
+
+  async function sendCoinTrade() {
+    if (!currentRoomId || !auth.currentUser) {
+      worldToast("請先加入房間");
+      return;
+    }
+    const toUid = document.getElementById("mp-trade-target")?.value;
+    const amount = Math.floor(Number(document.getElementById("mp-trade-amount")?.value) || 0);
+    if (!toUid) {
+      worldToast("請選擇轉帳對象");
+      return;
+    }
+    if (amount < 1) {
+      worldToast("請輸入有效金額");
+      return;
+    }
+    const localCoins = window.MUTOU_MP?.getLocalCoins?.() ?? 0;
+    if (localCoins < amount) {
+      worldToast(`金幣不足（目前 ${localCoins.toLocaleString()}）`);
+      return;
+    }
+    const fromUid = auth.currentUser.uid;
+    const fromName = (window.MUTOU_MP?.getDriverName?.()) || auth.currentUser.email?.split("@")[0] || "車手";
+    const tradeId = `t_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    try {
+      await runTransaction(db, async (transaction) => {
+        const roomRef = doc(roomsCol, currentRoomId);
+        const snap = await transaction.get(roomRef);
+        if (!snap.exists()) throw new Error("房間不存在");
+        const data = snap.data();
+        if (!data.players?.[toUid]) throw new Error("對方已離開房間");
+        const trades = Array.isArray(data.trades) ? [...data.trades] : [];
+        trades.push({
+          id: tradeId,
+          fromUid,
+          fromName,
+          toUid,
+          amount,
+          at: Date.now()
+        });
+        // 只保留最近 40 筆
+        while (trades.length > 40) trades.shift();
+        transaction.update(roomRef, { trades });
+      });
+      // 本地先扣款
+      if (window.MUTOU_MP?.spendTradeCoins) {
+        window.MUTOU_MP.spendTradeCoins(amount);
+      }
+      rememberTradeId(tradeId); // 避免自己被誤加
+      document.getElementById("mp-trade-amount").value = "";
+      worldToast(`已轉出 🪙 ${amount.toLocaleString()}`);
+    } catch (e) {
+      console.error(e);
+      worldToast("轉帳失敗：" + (e.message || "請稍後再試"));
+    }
   }
 
   async function createRoom() {
@@ -4773,6 +4939,9 @@
   });
   document.getElementById("mp-start-btn")?.addEventListener("click", () => {
     hostStartRace().catch(e => { console.error(e); worldToast("開始比賽失敗"); });
+  });
+  document.getElementById("mp-trade-send")?.addEventListener("click", () => {
+    sendCoinTrade().catch(e => { console.error(e); worldToast("轉帳失敗"); });
   });
   document.getElementById("mp-join-code")?.addEventListener("keydown", (e) => {
     if (e.key === "Enter") document.getElementById("mp-join-btn")?.click();
