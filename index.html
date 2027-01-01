@@ -857,7 +857,10 @@
     <div class="home-content">
       <div><div class="home-brand">木頭飆車團<em>MUTOU SPEED CREW</em></div><div style="margin-top:24px"><span class="home-chip">20 台性能車</span><span class="home-chip">山路・平路・高速公路</span><span class="home-chip">AI 自動換道</span></div></div>
       <div class="home-panel"><div style="color:#fbbf24;font-size:11px;font-weight:900;letter-spacing:3px">DRIVER LOGIN</div><h2>先登入，再進入車手中心</h2><p>請使用 Gmail 地址作為遊戲帳號，並輸入遊戲專用密碼。這不是 Gmail 密碼。</p><label for="driver-name" style="font-size:12px;color:#cbd5e1">車手名稱</label><input id="driver-name" maxlength="16" placeholder="例如：木頭Racing99" autocomplete="nickname"><div style="height:1px;background:#64748b55;margin:18px 0"></div><div style="font-weight:900;color:#fbbf24;margin-bottom:8px">📧 Gmail 電子郵件帳號</div><p style="margin-bottom:10px">使用你的 Gmail 地址當帳號，再設定一組<strong>遊戲專用密碼</strong>。不是 Gmail 密碼。</p><label for="crew-email" style="font-size:12px;color:#cbd5e1">Gmail 地址</label><input id="crew-email" type="email" placeholder="yourname@gmail.com" autocomplete="email"><label for="crew-password" style="font-size:12px;color:#cbd5e1">遊戲專用密碼</label><input id="crew-password" type="password" placeholder="自行設定遊戲密碼（至少 8 碼）" autocomplete="new-password"><div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:4px"><button class="world-action primary" id="crew-register" type="button">建立遊戲帳號</button><button class="world-action" id="crew-login" type="button">登入遊戲帳號</button>
-<button class="world-action" id="crew-google-login" type="button" style="grid-column:1 / -1">🌐 使用 Google 帳號登入</button></div><p class="home-note">使用 Firebase 雲端帳號登入；可在其他裝置使用相同 Gmail 與遊戲專用密碼登入。</p></div>
+<button class="world-action" id="crew-google-login" type="button" style="grid-column:1 / -1">🌐 使用 Google 帳號登入</button>
+<button class="world-action" id="crew-guest-login" type="button" style="grid-column:1 / -1;margin-top:8px;background:#1e293b;border-color:#64748b">👤 訪客模式</button></div>
+<p class="home-note">使用 Firebase 雲端帳號登入；可在其他裝置使用相同 Gmail 與遊戲專用密碼登入。</p>
+<p class="home-note" style="margin-top:6px;color:#94a3b8">訪客模式不會儲存資料，關閉頁面後進度會消失；也無法使用多人連線。</p></div>
     </div>
   </div>
 
@@ -985,11 +988,25 @@
         </div>
       </section>
       <section class="world-view" id="view-multiplayer">
-        <div class="world-card" style="max-width:650px">
-          <h3>🌐 線上競速大廳（準備中）</h3>
-          <p>目前這版是單機可玩的擴充原型。真正多人即時連線需要伺服器、房間配對、玩家同步與帳號資料庫，不能只靠瀏覽器本機儲存完成。</p>
-          <div style="margin:16px 0;padding:14px;border-radius:12px;background:#0b2940"><b>預計功能</b><p>建立房間 · 房間代碼 · 好友加入 · 2–8 人競速 · 排行榜 · 觀戰模式</p></div>
-          <button class="world-action" disabled>建立線上房間（需要後端）</button>
+        <div class="world-card" style="max-width:680px;margin:0 auto">
+          <h3>🌐 線上競速大廳</h3>
+          <p id="mp-status" class="world-note">尚未加入房間。請先登入後建立或加入房間。</p>
+          <div id="mp-lobby" style="display:none;margin:16px 0">
+            <div style="font-size:28px;font-weight:900;letter-spacing:4px;color:#7dd3fc" id="mp-room-code">------</div>
+            <p style="margin:8px 0 16px">房間代碼（分享給好友）</p>
+            <div id="mp-player-list" style="text-align:left;margin-bottom:16px"></div>
+            <button class="world-action primary" id="mp-start-btn" style="display:none" type="button">開始比賽</button>
+            <button class="world-action" id="mp-leave-btn" type="button">離開房間</button>
+          </div>
+          <div id="mp-actions">
+            <button class="world-action primary" id="mp-create-btn" type="button">建立房間</button>
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <input id="mp-join-code" placeholder="輸入房間代碼" maxlength="6"
+                     style="flex:1;padding:12px;border-radius:10px;border:1px solid #64748b;background:#0f172a;color:white;text-transform:uppercase;letter-spacing:2px">
+              <button class="world-action" id="mp-join-btn" type="button">加入</button>
+            </div>
+          </div>
+          <p class="world-note">使用 Firebase 房間同步位置。請部署到網站後用 Chrome 測試。</p>
         </div>
       </section>
       <p class="world-note">存檔使用此瀏覽器的 本機存檔。清除瀏覽器資料或換裝置，進度不會自動同步。</p>
@@ -3357,8 +3374,77 @@
     // 讓下方的 Firebase 模組也能使用這兩個函式
     window.worldToast=worldToast;
     window.enterCrewHub=enterCrewHub;
+
+    // 多人連線橋接（給 Firebase 模組用）
+    const remoteCarMeshes = {};
+    function clearRemoteCars() {
+      Object.keys(remoteCarMeshes).forEach(uid => {
+        scene.remove(remoteCarMeshes[uid]);
+        delete remoteCarMeshes[uid];
+      });
+    }
+    function applyRemotePlayers(playersMap, myUid) {
+      const others = playersMap || {};
+      Object.keys(remoteCarMeshes).forEach(uid => {
+        if (!others[uid] || uid === myUid) {
+          scene.remove(remoteCarMeshes[uid]);
+          delete remoteCarMeshes[uid];
+        }
+      });
+      Object.entries(others).forEach(([uid, p]) => {
+        if (uid === myUid) return;
+        if (!remoteCarMeshes[uid]) {
+          const car = createPlayerCar();
+          applyCarLook(car, WORLD_CARS[p.carIndex] || WORLD_CARS[0], p.carIndex || 0);
+          scene.add(car.root);
+          remoteCarMeshes[uid] = car.root;
+          car.root.position.set(p.x || 0, 0, p.z || 0);
+        }
+        const mesh = remoteCarMeshes[uid];
+        mesh.position.x += ((Number(p.x) || 0) - mesh.position.x) * 0.35;
+        mesh.position.z += ((Number(p.z) || 0) - mesh.position.z) * 0.35;
+      });
+    }
+    function startRaceFromRoom(mapId) {
+      document.getElementById('world-panel')?.classList.remove('open');
+      document.getElementById('start-modal')?.classList.add('hidden');
+      const map = WORLD_MAPS.find(m => m.id === mapId);
+      if (map) {
+        scene.background.setHex(map.sky);
+        scene.fog.color.setHex(map.sky);
+        groundMesh.material.color.setHex(map.ground);
+        roadMesh.material.color.setHex(map.road);
+        worldSave.selectedMap = mapId;
+        saveWorld();
+      }
+      resetGame(true);
+      worldToast('比賽開始！');
+    }
+    window.MUTOU_MP = {
+      getLocalState() {
+        return {
+          x: phys.x, z: phys.z, speed: phys.speed, hp: gameState.hp,
+          carIndex: worldSave.selectedCar || 0, phase: gameState.phase,
+          name: worldSave.driverName || '', mapId: worldSave.selectedMap || 'sunset'
+        };
+      },
+      applyRemotePlayers, clearRemoteCars, startRaceFromRoom,
+      getWorldCars: () => WORLD_CARS,
+      getDriverName: () => worldSave.driverName || ''
+    };
+
     document.getElementById('crew-register').onclick=()=>crewAuth('register').catch(()=>worldToast('帳號處理失敗，請確認瀏覽器支援安全加密功能'));
     document.getElementById('crew-login').onclick=()=>crewAuth('login').catch(()=>worldToast('登入失敗，請稍後再試'));
+    document.getElementById('crew-guest-login')?.addEventListener('click', () => {
+      const nameInput = document.getElementById('driver-name');
+      let name = (nameInput?.value || '').trim().replace(/[^\u3400-\u9fffA-Za-z0-9_-]/g, '').slice(0, 16);
+      if (!name) name = '訪客' + Math.floor(1000 + Math.random() * 9000);
+      if (nameInput) nameInput.value = name;
+      worldSave.driverName = name;
+      try { saveWorld(); } catch (_) {}
+      enterCrewHub('guest@local');
+      worldToast('已以訪客進入（不會雲端儲存資料）');
+    });
     document.getElementById('btn-autopilot').onclick=()=>{aiLaneAssist=!aiLaneAssist;document.getElementById('btn-autopilot').classList.toggle('active',aiLaneAssist);worldToast(aiLaneAssist?'AI 車道輔助已啟動':'AI 車道輔助已關閉');};
     document.getElementById('hub-start-drive').onclick=()=>{document.getElementById('world-panel').classList.remove('open');document.getElementById('start-modal').classList.remove('hidden');};
     document.getElementById('world-menu-btn').onclick=()=>{document.getElementById('world-panel').classList.add('open');openHubTab('start');};
@@ -3398,6 +3484,9 @@
       updateSparks(dt);
       update切換視角(dt);
       updateHUD();
+      if (window.MUTOU_MP && typeof window.MUTOU_MP.onFrame === 'function') {
+        window.MUTOU_MP.onFrame(now);
+      }
       if(garagePreviewRenderer&&garagePreviewScene&&garagePreviewCar&&document.getElementById('world-panel').classList.contains('open')){
         garagePreviewCar.root.rotation.y+=dt*.22;
         const canvas=document.getElementById('garage-preview');
@@ -3418,7 +3507,8 @@
     GoogleAuthProvider, signInWithPopup, setPersistence, browserLocalPersistence
   } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
   import {
-    getFirestore, doc, setDoc, serverTimestamp
+    getFirestore, doc, setDoc, updateDoc, deleteDoc, getDoc, onSnapshot,
+    collection, serverTimestamp
   } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
   const firebaseConfig = {
@@ -3433,12 +3523,204 @@
   const firebaseApp = initializeApp(firebaseConfig);
   const auth = getAuth(firebaseApp);
   const db = getFirestore(firebaseApp);
+  const roomsCol = collection(db, "rooms");
 
   const registerButton = document.getElementById("crew-register");
   const loginButton = document.getElementById("crew-login");
   const googleLoginButton = document.getElementById("crew-google-login");
 
   setPersistence(auth, browserLocalPersistence).catch(console.error);
+
+  // ========== 多人房間 ==========
+  let currentRoomId = null;
+  let currentRoomUnsub = null;
+  let isHost = false;
+  let multiplayerActive = false;
+  let lastSyncTime = 0;
+
+  function generateRoomCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "";
+    for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    return code;
+  }
+
+  function updateMultiplayerUI(roomData) {
+    const statusEl = document.getElementById("mp-status");
+    const lobbyEl = document.getElementById("mp-lobby");
+    const actionsEl = document.getElementById("mp-actions");
+    const codeEl = document.getElementById("mp-room-code");
+    const listEl = document.getElementById("mp-player-list");
+    const startBtn = document.getElementById("mp-start-btn");
+    if (!statusEl) return;
+    if (!currentRoomId) {
+      statusEl.textContent = "尚未加入房間。請先登入後建立或加入房間。";
+      if (lobbyEl) lobbyEl.style.display = "none";
+      if (actionsEl) actionsEl.style.display = "block";
+      return;
+    }
+    if (actionsEl) actionsEl.style.display = "none";
+    if (lobbyEl) lobbyEl.style.display = "block";
+    if (codeEl) codeEl.textContent = currentRoomId;
+    if (roomData) {
+      const players = roomData.players || {};
+      const cars = (window.MUTOU_MP && window.MUTOU_MP.getWorldCars && window.MUTOU_MP.getWorldCars()) || [];
+      if (listEl) {
+        listEl.innerHTML = Object.entries(players).map(([uid, p]) => {
+          const isMe = uid === auth.currentUser?.uid;
+          const carName = cars[p.carIndex]?.name || "車輛";
+          const hostTag = roomData.hostUid === uid ? "（房主）" : "";
+          return `<div style="padding:8px 0;border-bottom:1px solid #ffffff15">${isMe ? "➤ " : ""}${p.name || "車手"} · ${carName}${hostTag}</div>`;
+        }).join("");
+      }
+      if (startBtn) startBtn.style.display = isHost && roomData.status === "waiting" ? "block" : "none";
+      statusEl.textContent = roomData.status === "waiting"
+        ? `等待中 · ${Object.keys(players).length} 位車手`
+        : "比賽進行中";
+    }
+  }
+
+  function listenToRoom(roomId) {
+    if (currentRoomUnsub) currentRoomUnsub();
+    currentRoomUnsub = onSnapshot(doc(roomsCol, roomId), (snap) => {
+      if (!snap.exists()) {
+        worldToast("房間已解散");
+        leaveRoom(false);
+        return;
+      }
+      const data = snap.data();
+      const myUid = auth.currentUser?.uid;
+      if (window.MUTOU_MP && window.MUTOU_MP.applyRemotePlayers) {
+        window.MUTOU_MP.applyRemotePlayers(data.players || {}, myUid);
+      }
+      if (data.status === "racing") {
+        const local = window.MUTOU_MP && window.MUTOU_MP.getLocalState ? window.MUTOU_MP.getLocalState() : null;
+        if (local && local.phase !== "playing") {
+          window.MUTOU_MP.startRaceFromRoom(data.mapId || "sunset");
+        }
+      }
+      updateMultiplayerUI(data);
+    }, (err) => {
+      console.error(err);
+      worldToast("房間監聽失敗，請檢查 Firestore 規則與網路");
+    });
+  }
+
+  async function createRoom() {
+    if (!auth.currentUser) { worldToast("請先登入再建立房間"); return; }
+    const roomId = generateRoomCode();
+    const uid = auth.currentUser.uid;
+    const local = window.MUTOU_MP && window.MUTOU_MP.getLocalState ? window.MUTOU_MP.getLocalState() : {};
+    const name = (window.MUTOU_MP && window.MUTOU_MP.getDriverName && window.MUTOU_MP.getDriverName()) ||
+      auth.currentUser.email?.split("@")[0] || "車手";
+    await setDoc(doc(roomsCol, roomId), {
+      hostUid: uid, status: "waiting", mapId: local.mapId || "sunset",
+      createdAt: serverTimestamp(), maxPlayers: 8,
+      players: {
+        [uid]: {
+          name, carIndex: local.carIndex || 0, ready: false,
+          x: 2.5, z: 0, speed: 0, hp: 100, lastUpdate: serverTimestamp()
+        }
+      }
+    });
+    currentRoomId = roomId; isHost = true; multiplayerActive = true;
+    listenToRoom(roomId);
+    worldToast("房間已建立：" + roomId);
+    updateMultiplayerUI({ status: "waiting", hostUid: uid, players: { [uid]: { name, carIndex: local.carIndex || 0 } } });
+  }
+
+  async function joinRoom(roomId) {
+    if (!auth.currentUser) { worldToast("請先登入再加入房間"); return; }
+    roomId = String(roomId || "").trim().toUpperCase();
+    if (!roomId) { worldToast("請輸入房間代碼"); return; }
+    const roomRef = doc(roomsCol, roomId);
+    const snap = await getDoc(roomRef);
+    if (!snap.exists()) { worldToast("找不到這個房間"); return; }
+    const data = snap.data();
+    if (data.status !== "waiting") { worldToast("這個房間已經開始比賽"); return; }
+    if (Object.keys(data.players || {}).length >= (data.maxPlayers || 8)) { worldToast("房間已滿"); return; }
+    const uid = auth.currentUser.uid;
+    const local = window.MUTOU_MP && window.MUTOU_MP.getLocalState ? window.MUTOU_MP.getLocalState() : {};
+    const name = (window.MUTOU_MP && window.MUTOU_MP.getDriverName && window.MUTOU_MP.getDriverName()) ||
+      auth.currentUser.email?.split("@")[0] || "車手";
+    await updateDoc(roomRef, {
+      [`players.${uid}`]: {
+        name, carIndex: local.carIndex || 0, ready: false,
+        x: 2.5 + (Math.random() - 0.5) * 4, z: 0, speed: 0, hp: 100,
+        lastUpdate: serverTimestamp()
+      }
+    });
+    currentRoomId = roomId; isHost = data.hostUid === uid; multiplayerActive = true;
+    listenToRoom(roomId);
+    worldToast("成功加入房間：" + roomId);
+  }
+
+  async function leaveRoom(deleteIfHost = true) {
+    if (!currentRoomId || !auth.currentUser) {
+      currentRoomId = null; multiplayerActive = false; isHost = false; updateMultiplayerUI(); return;
+    }
+    const roomRef = doc(roomsCol, currentRoomId);
+    const uid = auth.currentUser.uid;
+    try {
+      const snap = await getDoc(roomRef);
+      if (snap.exists()) {
+        const data = snap.data();
+        if (data.hostUid === uid && deleteIfHost) await deleteDoc(roomRef);
+        else {
+          const players = { ...(data.players || {}) };
+          delete players[uid];
+          await updateDoc(roomRef, { players });
+        }
+      }
+    } catch (e) { console.warn(e); }
+    if (currentRoomUnsub) { currentRoomUnsub(); currentRoomUnsub = null; }
+    currentRoomId = null; isHost = false; multiplayerActive = false;
+    if (window.MUTOU_MP && window.MUTOU_MP.clearRemoteCars) window.MUTOU_MP.clearRemoteCars();
+    updateMultiplayerUI();
+    worldToast("已離開房間");
+  }
+
+  async function hostStartRace() {
+    if (!isHost || !currentRoomId) return;
+    await updateDoc(doc(roomsCol, currentRoomId), { status: "racing", startedAt: serverTimestamp() });
+  }
+
+  function syncMyPosition(now) {
+    if (!multiplayerActive || !currentRoomId || !auth.currentUser) return;
+    if (now - lastSyncTime < 90) return;
+    lastSyncTime = now;
+    const local = window.MUTOU_MP && window.MUTOU_MP.getLocalState ? window.MUTOU_MP.getLocalState() : null;
+    if (!local || local.phase !== "playing") return;
+    const uid = auth.currentUser.uid;
+    updateDoc(doc(roomsCol, currentRoomId), {
+      [`players.${uid}.x`]: local.x,
+      [`players.${uid}.z`]: local.z,
+      [`players.${uid}.speed`]: local.speed,
+      [`players.${uid}.hp`]: local.hp,
+      [`players.${uid}.lastUpdate`]: serverTimestamp()
+    }).catch(() => {});
+  }
+
+  function ensureMpOnFrame() {
+    if (window.MUTOU_MP) {
+      window.MUTOU_MP.onFrame = (now) => { if (multiplayerActive) syncMyPosition(now); };
+    } else setTimeout(ensureMpOnFrame, 200);
+  }
+  ensureMpOnFrame();
+
+  document.getElementById("mp-create-btn")?.addEventListener("click", () => {
+    createRoom().catch(e => { console.error(e); worldToast("建立房間失敗"); });
+  });
+  document.getElementById("mp-join-btn")?.addEventListener("click", () => {
+    joinRoom(document.getElementById("mp-join-code")?.value || "").catch(e => { console.error(e); worldToast("加入房間失敗"); });
+  });
+  document.getElementById("mp-leave-btn")?.addEventListener("click", () => leaveRoom(true));
+  document.getElementById("mp-start-btn")?.addEventListener("click", () => {
+    hostStartRace().catch(e => { console.error(e); worldToast("開始比賽失敗"); });
+  });
+  document.getElementById("mp-join-code")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") document.getElementById("mp-join-btn")?.click();
+  });
 
   function showAuthError(error) {
     const messages = {
