@@ -2710,6 +2710,23 @@
       }
     }
 
+    function normalizeFinishResults(results) {
+      // 依完賽時間排序，去除重複 uid，重新編名次（避免兩個第 1 名）
+      const byUid = new Map();
+      (results || []).forEach(r => {
+        if (!r || !r.uid) return;
+        const prev = byUid.get(r.uid);
+        const at = Number(r.at) || 0;
+        if (!prev || at < (Number(prev.at) || Infinity)) byUid.set(r.uid, r);
+      });
+      const sorted = [...byUid.values()].sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0));
+      return sorted.map((r, i) => {
+        const place = i + 1;
+        const coins = MP_PRIZE[place] || 0;
+        return { ...r, place, coins };
+      });
+    }
+
     function showRaceResults(results, myUid, opts = {}) {
       const list = document.getElementById('race-result-list');
       const modal = document.getElementById('race-result-modal');
@@ -2717,7 +2734,7 @@
       const note = document.getElementById('race-result-note');
       const spectateBtn = document.getElementById('btn-race-spectate');
       if (!list || !modal) return;
-      const sorted = [...(results || [])].sort((a, b) => (a.place || 99) - (b.place || 99));
+      const sorted = normalizeFinishResults(results);
       const allDone = !!opts.allDone;
       if (title) title.textContent = allDone ? '最終排名' : '目前排名';
       if (note) {
@@ -2727,7 +2744,7 @@
       }
       if (spectateBtn) spectateBtn.style.display = allDone ? 'none' : 'block';
       list.innerHTML = sorted.map(r => {
-        const prize = r.coins || MP_PRIZE[r.place] || 0;
+        const prize = r.coins || 0;
         const me = r.uid === myUid ? '　← 你' : '';
         const medal = r.place === 1 ? '🥇' : r.place === 2 ? '🥈' : r.place === 3 ? '🥉' : `#${r.place}`;
         return `<div style="padding:10px 12px;margin:6px 0;border-radius:10px;background:#ffffff10;border:1px solid #ffffff18;display:flex;justify-content:space-between;gap:10px">
@@ -2736,7 +2753,6 @@
         </div>`;
       }).join('') || '<p class="world-note">尚無完賽資料</p>';
       modal.classList.remove('hidden');
-      // 不強制結束整場：只有自己完賽；觀戰時 phase 仍可 playing
       if (allDone) gameState.phase = 'gameover';
     }
 
@@ -3756,7 +3772,7 @@
   } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
   import {
     getFirestore, doc, setDoc, updateDoc, deleteDoc, getDoc, onSnapshot,
-    collection, getDocs, query, limit, serverTimestamp
+    collection, getDocs, query, limit, runTransaction, serverTimestamp
   } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
   const firebaseConfig = {
@@ -3835,55 +3851,87 @@
     }
   }
 
+  function renderServerRows(rows) {
+    const box = document.getElementById("mp-server-list");
+    if (!box) return;
+    if (!rows.length) {
+      box.innerHTML = `<p class="world-note">目前沒有可加入的房間。請按「建立房間」，另一位玩家再按「重新搜尋」。</p>`;
+      return;
+    }
+    box.innerHTML = rows.map(r => `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin:6px 0;border-radius:12px;background:#ffffff0c;border:1px solid #ffffff18">
+        <div style="min-width:0">
+          <div style="font-weight:800">${r.id} <span style="color:#94a3b8;font-weight:600;font-size:12px">· ${r.statusLabel}</span></div>
+          <div style="font-size:12px;color:#94a3b8;margin-top:2px">房主 ${r.hostName} · ${r.count}/${r.maxP} 人</div>
+        </div>
+        <button class="world-action primary mp-quick-join" type="button" data-room="${r.id}" style="width:auto;margin:0;padding:8px 14px;flex-shrink:0">加入</button>
+      </div>
+    `).join("");
+    box.querySelectorAll(".mp-quick-join").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-room");
+        joinRoom(id).catch(e => { console.error(e); worldToast("加入房間失敗"); });
+      });
+    });
+  }
+
+  function roomsSnapToRows(snap) {
+    const rows = [];
+    snap.forEach(docSnap => {
+      const d = docSnap.data() || {};
+      const id = docSnap.id;
+      const players = d.players || {};
+      const count = Object.keys(players).length;
+      const maxP = d.maxPlayers || 8;
+      const status = d.status || "waiting";
+      if (status !== "waiting" && status !== "finished") return;
+      if (count >= maxP) return;
+      if (count <= 0) return;
+      const hostName = Object.entries(players).find(([uid]) => uid === d.hostUid)?.[1]?.name
+        || Object.values(players)[0]?.name
+        || "房主";
+      const statusLabel = status === "finished" ? "可續比" : "等待中";
+      rows.push({ id, count, maxP, hostName, status, statusLabel });
+    });
+    return rows;
+  }
+
+  let serverListUnsub = null;
   async function refreshServerList() {
     const box = document.getElementById("mp-server-list");
     if (!box) return;
     if (!auth.currentUser) {
-      box.innerHTML = `<p class="world-note">請先登入後再搜尋房間</p>`;
+      box.innerHTML = `<p class="world-note">請先登入後再搜尋房間（訪客無法使用多人）</p>`;
       return;
     }
     box.innerHTML = `<p class="world-note">搜尋中…</p>`;
     try {
-      const snap = await getDocs(query(roomsCol, limit(40)));
-      const rows = [];
-      snap.forEach(docSnap => {
-        const d = docSnap.data() || {};
-        const id = docSnap.id;
-        const players = d.players || {};
-        const count = Object.keys(players).length;
-        const maxP = d.maxPlayers || 8;
-        const status = d.status || "waiting";
-        // 只列出可加入：等待中；已結束也可進去等續比
-        if (status !== "waiting" && status !== "finished") return;
-        if (count >= maxP) return;
-        const hostName = Object.entries(players).find(([uid]) => uid === d.hostUid)?.[1]?.name
-          || Object.values(players)[0]?.name
-          || "房主";
-        const statusLabel = status === "finished" ? "可續比" : "等待中";
-        rows.push({ id, count, maxP, hostName, status, statusLabel });
-      });
-      if (!rows.length) {
-        box.innerHTML = `<p class="world-note">目前沒有可加入的房間，請建立一個新房間。</p>`;
-        return;
+      // 即時監聽整個 rooms 集合（比單次 get 穩）
+      if (serverListUnsub) {
+        serverListUnsub();
+        serverListUnsub = null;
       }
-      box.innerHTML = rows.map(r => `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin:6px 0;border-radius:12px;background:#ffffff0c;border:1px solid #ffffff18">
-          <div style="min-width:0">
-            <div style="font-weight:800">${r.id} <span style="color:#94a3b8;font-weight:600;font-size:12px">· ${r.statusLabel}</span></div>
-            <div style="font-size:12px;color:#94a3b8;margin-top:2px">房主 ${r.hostName} · ${r.count}/${r.maxP} 人</div>
-          </div>
-          <button class="world-action primary mp-quick-join" type="button" data-room="${r.id}" style="width:auto;margin:0;padding:8px 14px;flex-shrink:0">加入</button>
-        </div>
-      `).join("");
-      box.querySelectorAll(".mp-quick-join").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const id = btn.getAttribute("data-room");
-          joinRoom(id).catch(e => { console.error(e); worldToast("加入房間失敗"); });
-        });
-      });
+      serverListUnsub = onSnapshot(
+        query(roomsCol, limit(50)),
+        (snap) => {
+          const rows = roomsSnapToRows(snap);
+          renderServerRows(rows);
+          if (!rows.length) {
+            // 保留提示
+          }
+        },
+        (err) => {
+          console.error(err);
+          box.innerHTML = `<p class="world-note">搜尋失敗：${err.code || err.message}。請確認 Firestore 規則允許已登入使用者讀取 rooms 集合。</p>`;
+        }
+      );
+      // 同時做一次 getDocs 當備援
+      const snap = await getDocs(query(roomsCol, limit(50)));
+      renderServerRows(roomsSnapToRows(snap));
+      worldToast(`已搜尋房間（找到 ${roomsSnapToRows(snap).length} 間可加入）`);
     } catch (e) {
       console.error(e);
-      box.innerHTML = `<p class="world-note">搜尋失敗，請確認已登入且 Firestore 規則允許讀取 rooms。</p>`;
+      box.innerHTML = `<p class="world-note">搜尋失敗：${e.code || e.message || "權限或網路錯誤"}。規則需允許 read rooms。</p>`;
     }
   }
 
@@ -3914,18 +3962,35 @@
       // 排名：完賽者可看榜／觀戰／回大廳；其他人繼續跑
       if (Array.isArray(data.finishResults) && data.finishResults.length > 0) {
         const myUid = auth.currentUser?.uid;
-        const mine = data.finishResults.find(r => r.uid === myUid);
+        // 用時間重算名次，避免兩個第 1 名
+        const normalized = (window.MUTOU_MP && typeof window.normalizeFinishResults === "function")
+          ? window.normalizeFinishResults(data.finishResults)
+          : (() => {
+              const byUid = new Map();
+              data.finishResults.forEach(r => {
+                if (!r?.uid) return;
+                const prev = byUid.get(r.uid);
+                if (!prev || (Number(r.at) || 0) < (Number(prev.at) || Infinity)) byUid.set(r.uid, r);
+              });
+              return [...byUid.values()]
+                .sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0))
+                .map((r, i) => ({
+                  ...r,
+                  place: i + 1,
+                  coins: i + 1 === 1 ? 15000 : i + 1 === 2 ? 10000 : i + 1 === 3 ? 5000 : 0
+                }));
+            })();
+        const mine = normalized.find(r => r.uid === myUid);
         const playerCount = Object.keys(data.players || {}).length;
-        const allDone = data.status === "finished" || data.finishResults.length >= playerCount;
+        const allDone = data.status === "finished" || normalized.length >= playerCount;
         if (mine && window.MUTOU_MP?.awardMpPrize && !window._mpAwarded) {
           window._mpAwarded = true;
           window.MUTOU_MP.awardMpPrize(mine.place, mine.coins || 0);
         }
-        // 自己完賽就跳出選單（可觀戰或回大廳）；全數完賽再標最終榜
         if (mine && window.MUTOU_MP?.showRaceResults) {
           if (!window._mpResultsShown || allDone) {
             window._mpResultsShown = true;
-            window.MUTOU_MP.showRaceResults(data.finishResults, myUid, { allDone });
+            window.MUTOU_MP.showRaceResults(normalized, myUid, { allDone });
           }
         }
         if (allDone) {
@@ -3947,8 +4012,13 @@
     const name = (window.MUTOU_MP && window.MUTOU_MP.getDriverName && window.MUTOU_MP.getDriverName()) ||
       auth.currentUser.email?.split("@")[0] || "車手";
     await setDoc(doc(roomsCol, roomId), {
-      hostUid: uid, status: "waiting", mapId: local.mapId || "sunset",
-      createdAt: serverTimestamp(), maxPlayers: 8,
+      hostUid: uid,
+      status: "waiting",
+      mapId: local.mapId || "sunset",
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      maxPlayers: 8,
+      listed: true,
       players: {
         [uid]: {
           name, carIndex: local.carIndex || 0, ready: false,
@@ -3958,7 +4028,7 @@
     });
     currentRoomId = roomId; isHost = true; multiplayerActive = true;
     listenToRoom(roomId);
-    worldToast("房間已建立：" + roomId);
+    worldToast("房間已建立：" + roomId + "（其他人按重新搜尋即可看到）");
     updateMultiplayerUI({ status: "waiting", hostUid: uid, players: { [uid]: { name, carIndex: local.carIndex || 0 } } });
   }
 
@@ -4031,32 +4101,44 @@
     if (!currentRoomId || !auth.currentUser) return;
     const uid = auth.currentUser.uid;
     const roomRef = doc(roomsCol, currentRoomId);
+    const finishAt = payload?.timeMs || Date.now();
     try {
-      const snap = await getDoc(roomRef);
-      if (!snap.exists()) return;
-      const data = snap.data();
-      const results = Array.isArray(data.finishResults) ? [...data.finishResults] : [];
-      if (results.some(r => r.uid === uid)) return;
-      const place = results.length + 1;
-      const coins = place === 1 ? 15000 : place === 2 ? 10000 : place === 3 ? 5000 : 0;
-      results.push({
-        uid,
-        name: payload?.name || auth.currentUser.email?.split("@")[0] || "車手",
-        place,
-        coins,
-        at: payload?.timeMs || Date.now(),
-        distance: payload?.distance || 0
-      });
-      const playerCount = Object.keys(data.players || {}).length;
-      const patch = { finishResults: results };
-      if (results.length >= playerCount || place >= 3 && results.length >= Math.min(3, playerCount)) {
-        // 全部完賽或前三已出且人少於等於完賽數時，可標記結束
+      // 交易寫入，避免兩人同時讀到 length=0 都變第 1 名
+      const place = await runTransaction(db, async (transaction) => {
+        const snap = await transaction.get(roomRef);
+        if (!snap.exists()) return 0;
+        const data = snap.data();
+        let results = Array.isArray(data.finishResults) ? [...data.finishResults] : [];
+        if (results.some(r => r.uid === uid)) {
+          const existing = results.find(r => r.uid === uid);
+          return existing?.place || 0;
+        }
+        results.push({
+          uid,
+          name: payload?.name || auth.currentUser.email?.split("@")[0] || "車手",
+          at: finishAt,
+          distance: payload?.distance || 0
+        });
+        // 依時間重排名次與獎金
+        results = results
+          .sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0))
+          .map((r, i) => ({
+            ...r,
+            place: i + 1,
+            coins: i + 1 === 1 ? 15000 : i + 1 === 2 ? 10000 : i + 1 === 3 ? 5000 : 0
+          }));
+        const playerCount = Object.keys(data.players || {}).length;
+        const patch = { finishResults: results };
         if (results.length >= playerCount) patch.status = "finished";
+        transaction.update(roomRef, patch);
+        return results.find(r => r.uid === uid)?.place || results.length;
+      });
+      if (place > 0) {
+        const coins = place === 1 ? 15000 : place === 2 ? 10000 : place === 3 ? 5000 : 0;
+        worldToast(place <= 3
+          ? `完賽！第 ${place} 名，獎金 🪙 ${coins.toLocaleString()}`
+          : `完賽！第 ${place} 名`);
       }
-      await updateDoc(roomRef, patch);
-      worldToast(place <= 3
-        ? `完賽！目前第 ${place} 名，獎金 🪙 ${coins.toLocaleString()}`
-        : `完賽！目前第 ${place} 名`);
     } catch (e) {
       console.error(e);
       worldToast("回報完賽失敗，請檢查網路");
