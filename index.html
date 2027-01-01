@@ -2590,8 +2590,16 @@
       canDrive: true,       // 等全員進場＋倒數結束才 true
       syncing: false,       // 等待其他玩家
       countdownLeft: 0,     // 開賽倒數秒數
-      goAt: 0
+      goAt: 0,
+      goAnnounced: false    // 防止 GO! 重複跳出
     };
+
+    function isAdminCarInvincible() {
+      // 管理員解鎖且正在開管理員車：不會被撞死／護欄重創
+      if (!window.MUTOU_ADMIN?.enabled) return false;
+      const car = WORLD_CARS[worldSave.selectedCar];
+      return !!(car && car.adminOnly);
+    }
 
     try {
       gameState.bestScore = parseInt(本機存檔.getItem('apex_gt_best') || '0', 10) || 0;
@@ -3081,7 +3089,10 @@
           emitSparks(phys.x + side * 0.95, 0.55, phys.z, 8, phys.speed);
           if (playing && impactLat > 4.2) {
             sound.playCrash(0.32);
-            if (mpRace.active) {
+            if (isAdminCarInvincible()) {
+              // 管理員車：護欄只彈開，不扣血
+              phys.speed *= 0.92;
+            } else if (mpRace.active) {
               gameState.hp = 0;
               updateHpUI();
               handlePlayerDeath();
@@ -3233,8 +3244,16 @@
             const overlapX = minX - dx;
             const overlapZ = minZ - dz;
 
+            // 管理員車：不會被撞死，只推開
+            if (isAdminCarInvincible()) {
+              const pushSign = phys.x >= car.x ? 1 : -1;
+              phys.x += pushSign * (overlapX + 0.25);
+              phys.lateralVel = pushSign * 6;
+              phys.speed = Math.max(phys.speed * 0.95, car.speed + 2);
+              car.hitCooldown = 0.35;
+              emitSparks((phys.x + car.x) * 0.5, 0.7, phys.z, 10, phys.speed);
             // 多人：撞到一次就出局；單機：依傷害扣血
-            if (mpRace.active) {
+            } else if (mpRace.active) {
               const pushSign = phys.x >= car.x ? 1 : -1;
               phys.x += pushSign * 0.2;
               phys.speed = 0;
@@ -3543,7 +3562,8 @@
         worldSave.adminUnlocked = true;
         saveWorld();
         this.refreshUI();
-        worldToast('管理員已解鎖');
+        window.MUTOU_MP?.syncAdminFlag?.(true);
+        worldToast('管理員已解鎖（房間內會顯示藍勾）');
         return true;
       },
       lock() {
@@ -3556,6 +3576,7 @@
         if (playerCar?.hammer) playerCar.hammer.visible = false;
         saveWorld();
         this.refreshUI();
+        window.MUTOU_MP?.syncAdminFlag?.(false);
         worldToast('管理員已鎖定');
       },
       infiniteCoins() {
@@ -3894,6 +3915,7 @@
       mpRace.syncing = true;
       mpRace.countdownLeft = 0;
       mpRace.goAt = 0;
+      mpRace.goAnnounced = false;
       resetGame(true);
       // 一進賽道就把速度歸零，避免搶跑
       phys.speed = 0;
@@ -3909,12 +3931,17 @@
       // state: { phase: 'sync'|'countdown'|'go', goAt: number }
       if (!mpRace.active) return;
       if (state.phase === 'go' || (state.goAt && Date.now() >= state.goAt)) {
+        const wasLocked = !mpRace.canDrive;
         mpRace.syncing = false;
         mpRace.canDrive = true;
         mpRace.countdownLeft = 0;
         mpRace.goAt = 0;
         updateMpCountdownUI();
-        showNotif('GO!', 'combo');
+        // 只在第一次解除鎖定時喊 GO，避免 snapshot 一直跳
+        if (wasLocked && !mpRace.goAnnounced) {
+          mpRace.goAnnounced = true;
+          showNotif('GO!', 'combo');
+        }
         return;
       }
       if (state.phase === 'countdown' && state.goAt) {
@@ -3922,6 +3949,7 @@
         mpRace.goAt = state.goAt;
         mpRace.countdownLeft = Math.max(0, (state.goAt - Date.now()) / 1000);
         mpRace.canDrive = false;
+        mpRace.goAnnounced = false;
         updateMpCountdownUI();
         return;
       }
@@ -3929,6 +3957,7 @@
       mpRace.syncing = true;
       mpRace.canDrive = false;
       mpRace.countdownLeft = 0;
+      mpRace.goAnnounced = false;
       updateMpCountdownUI();
     }
     function endMpRaceLocal() {
@@ -4045,13 +4074,17 @@
         window.MUTOU_MP.onFrame(now);
       }
       if (window.MUTOU_ADMIN?.update) window.MUTOU_ADMIN.update(dt);
-      // 開賽倒數計時
+      // 開賽倒數計時（GO 只喊一次）
       if (mpRace.active && !mpRace.canDrive && mpRace.goAt) {
         mpRace.countdownLeft = Math.max(0, (mpRace.goAt - Date.now()) / 1000);
         if (mpRace.countdownLeft <= 0) {
           mpRace.canDrive = true;
           mpRace.syncing = false;
-          showNotif('GO!', 'combo');
+          mpRace.goAt = 0;
+          if (!mpRace.goAnnounced) {
+            mpRace.goAnnounced = true;
+            showNotif('GO!', 'combo');
+          }
         }
         updateMpCountdownUI();
       } else if (mpRace.active && mpRace.syncing) {
@@ -4125,7 +4158,7 @@
     const players = roomData.players || {};
     const parts = Object.keys(players).sort().map(uid => {
       const p = players[uid] || {};
-      return `${uid}:${p.name || ""}:${p.carIndex || 0}:${p.raceLoaded ? 1 : 0}`;
+      return `${uid}:${p.name || ""}:${p.carIndex || 0}:${p.raceLoaded ? 1 : 0}:${p.isAdmin ? 1 : 0}`;
     });
     return [
       currentRoomId || "",
@@ -4195,13 +4228,16 @@
             tag = "本場結束";
             tagColor = "#fde68a";
           }
-          // Roblox 風格藍色認證勾勾（名字旁邊）
-          const blueCheck = `<span title="已驗證車手" style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:6px;vertical-align:middle;flex-shrink:0">
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <circle cx="8" cy="8" r="8" fill="#00A2FF"/>
-              <path d="M4.2 8.2 L6.6 10.6 L11.8 5.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </span>`;
+          // 只有管理員才顯示 Roblox 風格藍色勾勾
+          const isAdminPlayer = !!(p.isAdmin || p.admin);
+          const blueCheck = isAdminPlayer
+            ? `<span title="管理員" style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:6px;vertical-align:middle;flex-shrink:0">
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                  <circle cx="8" cy="8" r="8" fill="#00A2FF"/>
+                  <path d="M4.2 8.2 L6.6 10.6 L11.8 5.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>`
+            : "";
           return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;background:${isMe ? "#0e749033" : "#ffffff0a"};border:1px solid ${isMe ? "#38bdf866" : "#ffffff14"}">
             <div style="display:flex;align-items:center;gap:10px;min-width:0">
               <div style="width:36px;height:36px;border-radius:10px;background:#1e293b;display:flex;align-items:center;justify-content:center;font-weight:900">${idx + 1}</div>
@@ -4209,7 +4245,7 @@
                 <div style="font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center">
                   <span>${isMe ? "➤ " : ""}${p.name || "車手"}</span>${blueCheck}${isRoomHost ? "<span style='margin-left:4px'>👑</span>" : ""}
                 </div>
-                <div style="font-size:12px;color:#94a3b8">${carName}</div>
+                <div style="font-size:12px;color:#94a3b8">${carName}${isAdminPlayer ? " · 管理員" : ""}</div>
               </div>
             </div>
             <div style="font-size:12px;font-weight:800;color:${tagColor};flex-shrink:0">${tag}</div>
@@ -4473,6 +4509,7 @@
       players: {
         [uid]: {
           name, carIndex: local.carIndex || 0, ready: false,
+          isAdmin: !!(window.MUTOU_ADMIN && window.MUTOU_ADMIN.enabled),
           x: 2.5, z: 0, speed: 0, hp: 100, lastUpdate: serverTimestamp()
         }
       }
@@ -4480,7 +4517,10 @@
     currentRoomId = roomId; isHost = true; multiplayerActive = true;
     listenToRoom(roomId);
     worldToast("房間已建立：" + roomId + "（其他人按重新搜尋即可看到）");
-    updateMultiplayerUI({ status: "waiting", hostUid: uid, players: { [uid]: { name, carIndex: local.carIndex || 0 } } });
+    updateMultiplayerUI({
+      status: "waiting", hostUid: uid,
+      players: { [uid]: { name, carIndex: local.carIndex || 0, isAdmin: !!(window.MUTOU_ADMIN && window.MUTOU_ADMIN.enabled) } }
+    });
   }
 
   async function joinRoom(roomId) {
@@ -4501,6 +4541,7 @@
     await updateDoc(roomRef, {
       [`players.${uid}`]: {
         name, carIndex: local.carIndex || 0, ready: false,
+        isAdmin: !!(window.MUTOU_ADMIN && window.MUTOU_ADMIN.enabled),
         x: 2.5 + (Math.random() - 0.5) * 4, z: 0, speed: 0, hp: 100,
         lastUpdate: serverTimestamp()
       }
@@ -4509,6 +4550,19 @@
     listenToRoom(roomId);
     worldToast("成功加入房間：" + roomId);
   }
+
+  // 管理員狀態變更時同步到目前房間（藍勾顯示給其他人）
+  window.MUTOU_MP = window.MUTOU_MP || {};
+  window.MUTOU_MP.syncAdminFlag = async function syncAdminFlag(isAdmin) {
+    if (!currentRoomId || !auth.currentUser) return;
+    try {
+      await updateDoc(doc(roomsCol, currentRoomId), {
+        [`players.${auth.currentUser.uid}.isAdmin`]: !!isAdmin
+      });
+    } catch (e) {
+      console.warn(e);
+    }
+  };
 
   async function leaveRoom(deleteIfHost = true) {
     if (!currentRoomId || !auth.currentUser) {
