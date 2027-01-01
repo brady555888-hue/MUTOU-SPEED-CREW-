@@ -416,8 +416,12 @@
     }
 
     .modal-overlay.hidden {
+      display: none !important;
       opacity: 0;
       pointer-events: none;
+    }
+    #race-result-modal {
+      z-index: 100;
     }
 
     .modal-card {
@@ -2784,8 +2788,19 @@
       mpRace.finished = true;
       mpRace.reported = true;
       phys.speed = 0;
+      phys.throttle = 0;
       showNotif('通過終點！', 'combo');
-      worldToast('你已到達終點！可觀戰或回大廳，其他人繼續跑');
+      worldToast('你已到達終點！可觀戰或回大廳');
+      // 立刻跳出結算（含觀戰／回大廳），不依賴 Firestore 回傳
+      const myUid = window.MUTOU_MP?.getLocalUid?.() || 'local';
+      showRaceResults([{
+        uid: myUid,
+        name: worldSave.driverName || '車手',
+        place: 1,
+        coins: MP_PRIZE[1] || 15000,
+        at: Date.now(),
+        provisional: true
+      }], myUid, { allDone: false });
       if (typeof window.MUTOU_MP?.reportFinish === 'function') {
         window.MUTOU_MP.reportFinish({
           name: worldSave.driverName || '車手',
@@ -2818,30 +2833,40 @@
       const title = document.getElementById('race-result-title');
       const note = document.getElementById('race-result-note');
       const spectateBtn = document.getElementById('btn-race-spectate');
+      const okBtn = document.getElementById('btn-race-result-ok');
       if (!list || !modal) return;
       const sorted = normalizeFinishResults(results);
       const allDone = !!opts.allDone;
-      if (title) title.textContent = allDone ? '最終排名' : '目前排名';
+      if (title) title.textContent = allDone ? '最終排名' : '通過終點';
       if (note) {
         note.textContent = allDone
-          ? '本場比賽已全部完賽'
-          : '你已完賽。未到終點的玩家可繼續跑；可觀戰或回大廳房間。';
+          ? '本場比賽已全部完賽。可返回大廳等下一場。'
+          : '你已完賽。可觀戰其他人，或先回大廳房間。';
       }
-      if (spectateBtn) spectateBtn.style.display = allDone ? 'none' : 'block';
+      // 觀戰／回大廳按鈕一定顯示
+      if (spectateBtn) {
+        spectateBtn.style.display = allDone ? 'none' : 'block';
+        spectateBtn.style.visibility = 'visible';
+      }
+      if (okBtn) {
+        okBtn.style.display = 'block';
+        okBtn.style.visibility = 'visible';
+      }
       list.innerHTML = sorted.map(r => {
         const prize = r.coins || 0;
         const me = r.uid === myUid ? '　← 你' : '';
         const medal = r.place === 1 ? '🥇' : r.place === 2 ? '🥈' : r.place === 3 ? '🥉' : `#${r.place}`;
+        const pending = r.provisional ? '（結算中）' : '';
         return `<div style="padding:10px 12px;margin:6px 0;border-radius:10px;background:#ffffff10;border:1px solid #ffffff18;display:flex;justify-content:space-between;gap:10px">
-          <span>${medal} ${r.name || '車手'}${me}</span>
+          <span>${medal} ${r.name || '車手'}${me}${pending}</span>
           <b style="color:#fde68a">🪙 ${prize.toLocaleString()}</b>
         </div>`;
-      }).join('') || '<p class="world-note">尚無完賽資料</p>';
-      // 強制顯示結算（避免被其他面板蓋住）
+      }).join('') || '<p class="world-note">你已完賽，排名同步中…</p>';
+      // 強制顯示結算面板
       modal.classList.remove('hidden');
-      modal.style.display = 'flex';
-      modal.style.zIndex = '80';
+      modal.style.cssText = 'display:flex !important;opacity:1;pointer-events:auto;z-index:100;position:fixed;inset:0;align-items:center;justify-content:center;background:rgba(6,9,16,0.88);padding:20px;';
       document.getElementById('world-panel')?.classList.remove('open');
+      document.getElementById('mp-countdown-overlay') && (document.getElementById('mp-countdown-overlay').style.display = 'none');
       if (allDone) gameState.phase = 'gameover';
     }
 
@@ -2872,7 +2897,11 @@
       mpRace.finished = true;
       phys.speed = 0;
       phys.lateralVel = 0;
-      document.getElementById('race-result-modal')?.classList.add('hidden');
+      const modal = document.getElementById('race-result-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.style.cssText = '';
+      }
       gameState.phase = 'playing';
       showNotif('觀戰中', 'combo');
       worldToast('觀戰模式：其他人繼續往終點跑');
@@ -3986,6 +4015,7 @@
           canDrive: mpRace.canDrive
         };
       },
+      getLocalUid: () => window.__mutouUid || 'local',
       applyRemotePlayers, clearRemoteCars, startRaceFromRoom, endMpRaceLocal, awardMpPrize,
       applyRaceSyncState,
       showRaceResults: (results, myUid, opts) => showRaceResults(results, myUid, opts),
@@ -4004,18 +4034,23 @@
       const modal = document.getElementById('race-result-modal');
       if (modal) {
         modal.classList.add('hidden');
-        modal.style.display = '';
+        modal.style.cssText = '';
       }
       mpRace.active = false;
       mpRace.spectating = false;
       mpRace.finished = false;
       mpRace.canDrive = true;
       mpRace.syncing = false;
+      mpRace.goAnnounced = false;
       resetGame(false);
       document.getElementById('world-panel')?.classList.add('open');
       // 回到多人連線房間頁（大廳）
-      document.querySelectorAll('.world-tab').forEach(x => x.classList.toggle('active', x.dataset.tab === 'multiplayer'));
-      document.querySelectorAll('.world-view').forEach(x => x.classList.toggle('active', x.id === 'view-multiplayer'));
+      document.querySelectorAll('.world-tab').forEach(x => {
+        x.classList.toggle('active', x.dataset.tab === 'multiplayer');
+      });
+      document.querySelectorAll('.world-view').forEach(x => {
+        x.classList.toggle('active', x.id === 'view-multiplayer');
+      });
       worldToast('已返回房間大廳');
     });
 
@@ -4107,7 +4142,8 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
   import {
     getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-    GoogleAuthProvider, signInWithPopup, setPersistence, browserLocalPersistence
+    GoogleAuthProvider, signInWithPopup, setPersistence, browserLocalPersistence,
+    onAuthStateChanged
   } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
   import {
     getFirestore, doc, setDoc, updateDoc, deleteDoc, getDoc, onSnapshot,
@@ -4133,6 +4169,9 @@
   const googleLoginButton = document.getElementById("crew-google-login");
 
   setPersistence(auth, browserLocalPersistence).catch(console.error);
+  onAuthStateChanged(auth, (user) => {
+    window.__mutouUid = user?.uid || null;
+  });
 
   // ========== 多人房間 ==========
   let currentRoomId = null;
