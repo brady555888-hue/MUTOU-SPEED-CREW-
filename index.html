@@ -627,7 +627,7 @@
     }
 
 /* APEX WORLD expansion */
-#world-menu-btn{position:fixed;right:18px;top:76px;z-index:40;pointer-events:auto;border:1px solid #7dd3fc66;border-radius:12px;background:#071827dd;color:#e0f2fe;padding:10px 15px;font-weight:900;letter-spacing:1px;box-shadow:0 8px 25px #0008}
+#world-menu-btn{display:none;position:fixed;right:18px;top:76px;z-index:40;pointer-events:auto;border:1px solid #7dd3fc66;border-radius:12px;background:#071827dd;color:#e0f2fe;padding:10px 15px;font-weight:900;letter-spacing:1px;box-shadow:0 8px 25px #0008}
 #world-panel{position:fixed;z-index:39;inset:0;background:#020617d9;backdrop-filter:blur(12px);display:none;overflow:auto;padding:22px;color:#f8fafc}
 #world-panel.open{display:block}
 .world-shell{max-width:1100px;margin:0 auto;background:linear-gradient(145deg,#101c31f5,#07111ff5);border:1px solid #ffffff25;border-radius:22px;padding:22px;box-shadow:0 25px 90px #0009}
@@ -659,6 +659,21 @@
 #world-toast{position:fixed;z-index:60;left:50%;bottom:22px;transform:translateX(-50%);background:#0f172aee;border:1px solid #7dd3fc88;padding:12px 18px;border-radius:12px;color:white;font-weight:800;display:none;max-width:90vw;text-align:center}
 @media(max-width:600px){#world-menu-btn{top:68px;right:10px;padding:9px 11px;font-size:11px}#world-panel{padding:8px}.world-shell{padding:14px}.world-head h2{font-size:23px}.world-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.world-card{padding:10px}.world-card h3{font-size:13px}.world-card p{font-size:11px}.world-action{font-size:11px;padding:9px 6px}}
 
+
+#view-garage{display:grid;grid-template-columns:minmax(250px,.82fr) minmax(0,1.5fr);column-gap:16px;align-items:start}
+#view-garage>div:first-child{grid-column:1/-1}
+#view-garage .garage-showcase{grid-column:2;grid-row:2;position:sticky;top:12px;display:flex;flex-direction:column;margin:0}
+#view-garage .garage-preview-stage{width:100%;height:310px}
+#view-garage .garage-showcase-info{width:100%}
+#view-garage #garage-grid{grid-column:1;grid-row:2;display:flex;flex-direction:column;max-height:70vh;overflow:auto;padding-right:5px}
+#view-garage .car-card{display:grid;grid-template-columns:92px minmax(0,1fr);column-gap:10px;align-items:center}
+#view-garage .car-card .car-swatch{grid-row:1/5;height:72px;margin:0}
+#view-garage .car-card h3{margin:0}
+#view-garage .car-card p{margin:2px 0}
+#view-garage .car-card .car-meta,#view-garage .car-card .car-actions{grid-column:2}
+#view-garage>.world-note{grid-column:1/-1}
+.world-tab{white-space:nowrap}
+@media(max-width:720px){#view-garage{display:flex;flex-direction:column}#view-garage .garage-showcase{order:1;position:static;width:100%}#view-garage #garage-grid{order:2;max-height:none;width:100%}#view-garage .garage-preview-stage{height:230px}}
 
 /* MUTOU cinematic wood-slice intro */
 #mutou-intro{
@@ -697,6 +712,24 @@
 .intro-brand strong{display:block;color:#fff7ed;font-size:clamp(20px,5vw,42px);font-weight:950;letter-spacing:clamp(2px,1vw,8px);text-shadow:0 3px 18px #f59e0b66}
 .intro-brand span{display:block;color:#fbbf24;font-size:clamp(13px,2.5vw,20px);font-weight:900;letter-spacing:8px;margin-top:7px}
 .intro-skip{position:absolute;right:20px;bottom:20px;border:1px solid #fbbf2466;border-radius:999px;padding:9px 16px;background:#160f0acc;color:#fde68a;font-size:12px;font-weight:800;cursor:pointer}
+
+
+    /* 木頭飆車團首頁 */
+    #crew-home{position:fixed;inset:0;z-index:28;display:flex;align-items:flex-start;justify-content:center;padding:24px;background:linear-gradient(90deg,rgba(3,8,16,.88),rgba(3,8,16,.48)),linear-gradient(0deg,rgba(3,8,16,.68),transparent 65%);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+    #crew-home.hidden{display:none}
+    #crew-home{overflow-y:auto}
+    #crew-home>.home-content{margin:auto 0;flex-shrink:0}
+    .home-content{width:min(1120px,100%);display:grid;grid-template-columns:1.2fr .8fr;align-items:center;gap:28px}
+    .home-brand{font-size:clamp(42px,8vw,100px);font-weight:1000;line-height:.98;letter-spacing:3px;color:#fff7ed;text-shadow:0 5px 0 #78350f,0 12px 35px #000,0 0 28px #f59e0b88}
+    .home-brand em{display:block;font-style:normal;font-size:clamp(20px,3.5vw,38px);letter-spacing:8px;color:#fbbf24;margin-top:18px}
+    .home-panel{padding:26px;border:1px solid #fbbf2455;border-radius:22px;background:rgba(8,15,27,.82);box-shadow:0 24px 70px #0009}
+    .home-panel h2{font-size:25px;margin-bottom:8px}.home-panel p{color:#cbd5e1;font-size:13px;line-height:1.7;margin-bottom:18px}
+    .home-panel input{width:100%;padding:13px 14px;border-radius:10px;border:1px solid #64748b;background:#0f172a;color:white;font-size:16px;margin:7px 0 12px}
+    .home-play{width:100%;padding:15px;border:0;border-radius:12px;background:linear-gradient(110deg,#f59e0b,#b45309);color:#170d03;font-size:17px;font-weight:1000;letter-spacing:2px;cursor:pointer;box-shadow:0 8px 25px #f59e0b33}
+    .home-note{font-size:11px!important;color:#94a3b8!important;margin:12px 0 0!important}
+    .home-chip{display:inline-block;border:1px solid #fbbf2466;color:#fde68a;border-radius:999px;padding:6px 10px;font-size:11px;margin:0 5px 8px 0}
+    #btn-autopilot.active{background:#14532d;border-color:#4ade80;color:#bbf7d0}
+    @media(max-width:700px){.home-content{grid-template-columns:1fr;gap:18px}.home-brand{font-size:clamp(40px,12vw,70px)}.home-panel{padding:20px}.home-brand em{letter-spacing:4px}#crew-home{padding:20px 16px 32px}}
 
   </style>
   <script type="importmap">
@@ -765,6 +798,7 @@
         <button class="icon-btn" id="btn-sound" title="Toggle Audio">🔊 <span class="lbl">SOUND</span></button>
         <button class="icon-btn" id="btn-cam" title="Switch 切換視角 (C)">🎥 <span class="lbl">CHASE</span></button>
         <button class="icon-btn" id="btn-touch" title="Toggle Touch Controls">📱 <span class="lbl">TOUCH</span></button>
+        <button class="icon-btn" id="btn-autopilot" title="AI 自動換車道">🤖 <span class="lbl">AI 車道</span></button>
         <button class="icon-btn" id="btn-restart" title="Restart (R)">↻ <span class="lbl">RESET</span></button>
       </div>
     </div>
@@ -819,12 +853,20 @@
     </div>
   </div>
 
+  <div id="crew-home">
+    <div class="home-content">
+      <div><div class="home-brand">木頭飆車團<em>MUTOU SPEED CREW</em></div><div style="margin-top:24px"><span class="home-chip">20 台性能車</span><span class="home-chip">山路・平路・高速公路</span><span class="home-chip">AI 自動換道</span></div></div>
+      <div class="home-panel"><div style="color:#fbbf24;font-size:11px;font-weight:900;letter-spacing:3px">DRIVER LOGIN</div><h2>先登入，再進入車手中心</h2><p>請使用 Gmail 地址作為遊戲帳號，並輸入遊戲專用密碼。這不是 Gmail 密碼。</p><label for="driver-name" style="font-size:12px;color:#cbd5e1">車手名稱</label><input id="driver-name" maxlength="16" placeholder="例如：木頭Racing99" autocomplete="nickname"><div style="height:1px;background:#64748b55;margin:18px 0"></div><div style="font-weight:900;color:#fbbf24;margin-bottom:8px">📧 Gmail 電子郵件帳號</div><p style="margin-bottom:10px">使用你的 Gmail 地址當帳號，再設定一組<strong>遊戲專用密碼</strong>。不是 Gmail 密碼。</p><label for="crew-email" style="font-size:12px;color:#cbd5e1">Gmail 地址</label><input id="crew-email" type="email" placeholder="yourname@gmail.com" autocomplete="email"><label for="crew-password" style="font-size:12px;color:#cbd5e1">遊戲專用密碼</label><input id="crew-password" type="password" placeholder="自行設定遊戲密碼（至少 8 碼）" autocomplete="new-password"><div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:4px"><button class="world-action primary" id="crew-register" type="button">建立遊戲帳號</button><button class="world-action" id="crew-login" type="button">登入遊戲帳號</button>
+<button class="world-action" id="crew-google-login" type="button" style="grid-column:1 / -1">🌐 使用 Google 帳號登入</button></div><p class="home-note">使用 Firebase 雲端帳號登入；可在其他裝置使用相同 Gmail 與遊戲專用密碼登入。</p></div>
+    </div>
+  </div>
+
   <!-- Start Modal -->
-  <div class="modal-overlay" id="start-modal">
+  <div class="modal-overlay hidden" id="start-modal" class="modal-overlay hidden">
     <div class="modal-card">
       <div class="badge-title">即時 3D 駕駛物理</div>
       <h1>MUTOU SPEED CREW<br>木頭飆車團</h1>
-      <p>駕駛高性能跑車，在夕陽公路上挑戰極速！閃避車流、掌握高速轉向，累積驚險擦身分數。</p>
+      <p>駕駛高性能跑車，在山路、平路與高速公路挑戰極速！閃避車流、掌握高速轉向，累積驚險擦身分數。</p>
       <div class="controls-grid">
         <div class="ctrl-item"><kbd>W</kbd><kbd>↑</kbd> 加速</div>
         <div class="ctrl-item"><kbd>S</kbd><kbd>↓</kbd> 煞車／倒車</div>
@@ -872,17 +914,29 @@
         <div><div class="world-wallet">🪙 <span id="world-coins">0</span> 金幣</div><button class="world-action world-close" id="world-close">關閉 ✕</button></div>
       </div>
       <div class="world-tabs">
-        <button class="world-tab active" data-tab="garage">🚘 車庫</button>
+        <button class="world-tab active" data-tab="start">🏁 開始遊戲</button>
+        <button class="world-tab" data-tab="garage">🚘 車庫</button>
         <button class="world-tab" data-tab="missions">📋 每日任務</button>
         <button class="world-tab" data-tab="rewards">🎁 每日獎勵</button>
-        <button class="world-tab" data-tab="maps">🌄 地圖商店</button>
+        <button class="world-tab" data-tab="maps">🌄 地圖</button>
+        <button class="world-tab" data-tab="shop">🛒 商店</button>
+        <button class="world-tab" data-tab="leaderboard">🏆 排行榜</button>
+        <button class="world-tab" data-tab="settings">⚙️ 設定</button>
         <button class="world-tab" data-tab="multiplayer">🌐 多人連線</button>
       </div>
-      <section class="world-view active" id="view-garage">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><h3>你的車隊 · 12 台車</h3><span id="selected-car-label" style="color:#7dd3fc;font-size:13px"></span></div>
+      <section class="world-view active" id="view-start">
+        <div class="world-card" style="max-width:680px;margin:12px auto;padding:24px;text-align:center">
+          <div style="font-size:42px;margin-bottom:8px">🏁</div><h3 style="font-size:25px">準備好出發了嗎？</h3>
+          <p style="margin:12px 0">先到車庫選擇愛車，再到地圖選擇賽道。完成設定後，按下方按鈕進入 3D 駕駛。</p>
+          <p id="hub-selected-summary" style="color:#7dd3fc;font-weight:800;margin:12px 0">載入車輛與地圖資訊…</p>
+          <button class="world-action primary" id="hub-start-drive" type="button">啟動引擎・開始遊戲</button>
+        </div>
+      </section>
+      <section class="world-view" id="view-garage">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><h3>你的車隊 · 20 台車</h3><span id="selected-car-label" style="color:#7dd3fc;font-size:13px"></span></div>
         <div class="garage-showcase">
           <div class="garage-preview-stage"><canvas id="garage-preview" aria-label="3D 車輛展示"></canvas><div class="showroom-tag">3D 展示車台</div></div>
-          <div class="garage-showcase-info"><div class="showcase-kicker">目前展示車款</div><h3 id="garage-preview-name">烈焰 GT-R</h3><p id="garage-preview-desc">均衡型旗艦跑車</p><div class="showcase-stats"><span>性能 <b id="garage-preview-power">100</b></span><span>車款 <b id="garage-preview-class">GT</b></span></div><p class="showcase-hint">點選下方「展示車輛」可旋轉查看，再決定是否解鎖。</p></div>
+          <div class="garage-showcase-info"><div class="showcase-kicker">目前展示車款</div><h3 id="garage-preview-name">烈焰 GT-R</h3><p id="garage-preview-desc">均衡型旗艦跑車</p><div class="showcase-stats"><span>性能 <b id="garage-preview-power">100</b></span><span>車款 <b id="garage-preview-class">GT</b></span></div><p class="showcase-hint">在左側選車；右側可拖曳旋轉 3D 車輛，查看外觀後再解鎖。</p></div>
         </div>
         <div class="world-grid" id="garage-grid"></div>
         <p class="world-note">每台車都有不同車身比例、座艙、尾翼與競技套件；解鎖後會套用到實際駕駛車輛。</p>
@@ -903,6 +957,32 @@
         <h3>地圖與賽道風格</h3><p class="world-note">購買後可切換環境主題；金幣可透過駕駛里程、每日任務與登入補給取得。</p>
         <div class="world-grid" id="map-grid"></div>
       </section>
+      <section class="world-view" id="view-shop">
+        <h3>飆車團補給商店</h3>
+        <p class="world-note">在這裡挑選車輛與賽道。車輛可到「車庫」試看、旋轉並解鎖；地圖可在「地圖」頁購買。</p>
+        <div class="world-grid">
+          <div class="world-card"><div class="car-swatch">🏎️</div><h3>性能車款</h3><p>瀏覽 20 款車、比較性能，購買後立即套用。</p><button class="world-action primary" data-goto-tab="garage">前往車庫</button></div>
+          <div class="world-card"><div class="car-swatch">🌄</div><h3>地圖與賽道</h3><p>山路、平原與霧都高速等環境主題。</p><button class="world-action primary" data-goto-tab="maps">前往地圖商店</button></div>
+          <div class="world-card"><div class="car-swatch">🎁</div><h3>每日補給</h3><p>領取每日金幣，累積你的車隊基金。</p><button class="world-action" data-goto-tab="rewards">領取獎勵</button></div>
+        </div>
+      </section>
+      <section class="world-view" id="view-leaderboard">
+        <h3>🏆 車手排行榜</h3>
+        <p class="world-note">目前顯示本機紀錄。跨玩家即時排行榜需要正式帳號與雲端資料庫。</p>
+        <div class="world-card" style="max-width:680px">
+          <div style="display:flex;justify-content:space-between;gap:12px;padding:12px;border-bottom:1px solid #ffffff20"><b>名次／車手</b><b>最佳分數</b></div>
+          <div style="display:flex;justify-content:space-between;gap:12px;padding:14px 12px"><span>🥇 你 · 本機紀錄</span><b id="local-best-score">0</b></div>
+          <p class="world-note">登入雲端帳號並接上排行榜後，才能與其他玩家比較成績。</p>
+        </div>
+      </section>
+      <section class="world-view" id="view-settings">
+        <h3>⚙️ 遊戲設定</h3>
+        <div class="world-grid">
+          <div class="world-card"><h3>駕駛輔助</h3><p>AI 車道輔助可協助判斷車流並保持行駛路線。</p><button class="world-action" id="hub-ai-toggle">切換 AI 車道輔助</button></div>
+          <div class="world-card"><h3>操作說明</h3><p>W／↑ 加速、S／↓ 煞車、A／D 轉向、C 切換視角、R 重新定位。</p></div>
+          <div class="world-card"><h3>聲音</h3><p>進入駕駛後可使用遊戲內的聲音控制調整音效。</p></div>
+        </div>
+      </section>
       <section class="world-view" id="view-multiplayer">
         <div class="world-card" style="max-width:650px">
           <h3>🌐 線上競速大廳（準備中）</h3>
@@ -918,6 +998,14 @@
 
   <script>
 
+  // Firebase 模組載入成功後會覆蓋這個處理器；若沒被覆蓋，代表載入失敗
+  document.getElementById('crew-google-login').onclick = () => {
+    const el = document.getElementById('world-toast');
+    el.textContent = 'Firebase 尚未載入。請勿在預覽視窗中測試，請部署到網站後用 Chrome 開啟。';
+    el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 6000);
+  };
+
   // 開場木頭斜切動畫：播放完畢後進入遊戲啟動畫面
   (() => {
     const intro = document.getElementById('mutou-intro');
@@ -928,6 +1016,7 @@
       if (finished) return;
       finished = true;
       intro.classList.add('hide');
+      // 登入前不開啟車手中心；由登入成功流程開啟。
       window.setTimeout(() => intro.remove(), 800);
     };
     window.setTimeout(() => intro.classList.add('flash'), 420);
@@ -1057,7 +1146,7 @@
         }
       }
 
-      update(rpm, throttle, speedMs, active) {
+      update(rpm, throttle, speedMs, active, carSpec = null) {
         if (!this.initialized || !this.ctx) return;
         const now = this.ctx.currentTime;
         if (!active) {
@@ -1066,21 +1155,34 @@
           return;
         }
 
+        // 每種車款有不同引擎聲線：電動車高頻電流聲、肌肉車低沉 V8、
+        // 競技／超跑則有較尖銳的高轉速排氣聲。
+        const profile = carSpec?.className || '';
+        const isElectric = profile.includes('電動');
+        const isMuscle = profile.includes('肌肉');
+        const isPrototype = profile.includes('原型') || profile.includes('空力');
+        const wave1 = isElectric ? 'sine' : (isMuscle ? 'square' : 'sawtooth');
+        const wave2 = isElectric ? 'triangle' : (isMuscle ? 'sawtooth' : 'triangle');
+        if (this.osc1.type !== wave1) this.osc1.type = wave1;
+        if (this.osc2.type !== wave2) this.osc2.type = wave2;
+
         const rpmNorm = Math.max(0, Math.min(1, (rpm - IDLE_RPM) / (REDLINE_RPM - IDLE_RPM)));
-        const baseFreq = 44 + rpmNorm * 168;
-        this.osc1.frequency.setTargetAtTime(baseFreq, now, 0.03);
-        this.osc2.frequency.setTargetAtTime(baseFreq * 1.99, now, 0.03);
-        this.subOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.03);
+        const profilePitch = isElectric ? 1.42 : (isMuscle ? 0.78 : (isPrototype ? 1.18 : 1));
+        const baseFreq = (isElectric ? 78 : 42) + rpmNorm * (isElectric ? 235 : 190);
+        this.osc1.frequency.setTargetAtTime(baseFreq * profilePitch, now, 0.025);
+        this.osc2.frequency.setTargetAtTime(baseFreq * (isElectric ? 2.6 : 1.97) * profilePitch, now, 0.025);
+        this.subOsc.frequency.setTargetAtTime(baseFreq * (isMuscle ? 0.38 : 0.5), now, 0.04);
 
-        const cutoff = 220 + rpmNorm * 1450 + throttle * 520;
-        this.engineFilter.frequency.setTargetAtTime(cutoff, now, 0.04);
+        const cutoff = (isMuscle ? 520 : 260) + rpmNorm * (isElectric ? 1900 : 1650) + throttle * 650;
+        this.engineFilter.frequency.setTargetAtTime(cutoff, now, 0.035);
+        this.engineFilter.Q.setTargetAtTime(isMuscle ? 1.1 : (isElectric ? 0.65 : 2.0), now, 0.08);
 
-        const engVol = 0.14 + rpmNorm * 0.16 + throttle * 0.12;
-        this.engineGain.gain.setTargetAtTime(engVol, now, 0.04);
+        const engVol = (isMuscle ? 0.19 : 0.13) + rpmNorm * 0.18 + throttle * 0.15;
+        this.engineGain.gain.setTargetAtTime(engVol, now, 0.035);
 
-        const speedNorm = Math.min(1, Math.abs(speedMs) / 85);
-        this.windFilter.frequency.setTargetAtTime(240 + speedNorm * 1100, now, 0.06);
-        this.windGain.gain.setTargetAtTime(speedNorm * speedNorm * 0.24, now, 0.06);
+        const speedNorm = Math.min(1, Math.abs(speedMs) / 105);
+        this.windFilter.frequency.setTargetAtTime(300 + speedNorm * 1450, now, 0.05);
+        this.windGain.gain.setTargetAtTime(speedNorm * speedNorm * 0.29, now, 0.05);
       }
 
       playNearMiss() {
@@ -2274,7 +2376,14 @@
       KeyD: 'right', ArrowRight: 'right'
     };
 
+    // Do not capture game keys while the player is typing in a form field.
+    function isTextEntryTarget(target) {
+      if (!target || !target.closest) return false;
+      return !!target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]');
+    }
+
     window.addEventListener('keydown', (e) => {
+      if (isTextEntryTarget(e.target)) return;
       if (keyMap[e.code]) {
         input[keyMap[e.code]] = true;
         e.preventDefault();
@@ -2284,6 +2393,7 @@
     });
 
     window.addEventListener('keyup', (e) => {
+      if (isTextEntryTarget(e.target)) return;
       if (keyMap[e.code]) {
         input[keyMap[e.code]] = false;
       }
@@ -2508,6 +2618,7 @@
 
     document.getElementById('btn-start').addEventListener('click', () => {
       sound.init();
+      document.getElementById('start-modal').classList.add('hidden');
       resetGame(true);
     });
     document.getElementById('btn-play-again').addEventListener('click', () => {
@@ -2522,7 +2633,14 @@
       const playing = gameState.phase === 'playing';
       const targetThrottle = playing && input.gas ? 1 : 0;
       const target煞車 = playing && input.brake ? 1 : 0;
-      const rawSteer = playing ? ((input.right ? 1 : 0) - (input.left ? 1 : 0)) : 0;
+      let rawSteer = playing ? ((input.right ? 1 : 0) - (input.left ? 1 : 0)) : 0;
+      if(playing && aiLaneAssist){
+        const laneCenters=[-7.5,-2.5,2.5,7.5];
+        const nearest=laneCenters.reduce((best,x,i)=>Math.abs(x-phys.x)<Math.abs(laneCenters[best]-phys.x)?i:best,0);
+        let chosen=nearest, bestRisk=Infinity;
+        for(let i=0;i<laneCenters.length;i++){let risk=Math.abs(laneCenters[i]-phys.x)*.12;for(const car of trafficPool){const dz=Math.abs(car.z-phys.z);if(dz<48&&car.lane===i)risk+=(48-dz)*1.8;}if(risk<bestRisk){bestRisk=risk;chosen=i;}}
+        aiLaneTarget=chosen;rawSteer=Math.max(-1,Math.min(1,(laneCenters[chosen]-phys.x)*.48));
+      }
 
       phys.throttle += (targetThrottle - phys.throttle) * Math.min(1, dt * 12);
       phys.brake += (target煞車 - phys.brake) * Math.min(1, dt * 15);
@@ -2540,8 +2658,9 @@
       } else {
         // Choose optimal gear with hysteresis so it doesn't hunt
         let g = phys.gear < 1 ? 1 : phys.gear;
-        const maxForCurrent = GEAR_MAX_KMH[g];
-        const minForCurrent = g > 1 ? GEAR_MAX_KMH[g - 1] * 0.72 : 0;
+        const speedTier = getSelectedSpeedMultiplier();
+        const maxForCurrent = GEAR_MAX_KMH[g] * speedTier;
+        const minForCurrent = g > 1 ? GEAR_MAX_KMH[g - 1] * speedTier * 0.72 : 0;
 
         if (g < 6 && speedKmh > maxForCurrent * 0.94 && phys.throttle > 0.1) {
           g++;
@@ -2551,8 +2670,9 @@
         }
         phys.gear = g;
 
-        const gearSpanLow = g > 1 ? GEAR_MAX_KMH[g - 1] * 0.48 : 0;
-        const gearSpanHigh = GEAR_MAX_KMH[g];
+        const gearSpeedTier = getSelectedSpeedMultiplier();
+        const gearSpanLow = g > 1 ? GEAR_MAX_KMH[g - 1] * gearSpeedTier * 0.48 : 0;
+        const gearSpanHigh = GEAR_MAX_KMH[g] * gearSpeedTier;
         const ratio = Math.max(0, Math.min(1.04, (speedKmh - gearSpanLow) / (gearSpanHigh - gearSpanLow)));
         const targetRpm = IDLE_RPM + ratio * (REDLINE_RPM - IDLE_RPM) + (phys.throttle * 260);
         phys.rpm += (Math.min(REDLINE_RPM, targetRpm) - phys.rpm) * Math.min(1, dt * 14);
@@ -2854,6 +2974,11 @@
     // =========================================================================
     function updateWorld() {
       const pz = phys.z;
+      // Route presentation: mountain roads gently bank, expressways feel elevated through a subtle camera/road roll.
+      const routeStyle=worldSave.selectedMap;
+      const routeWave=routeStyle==='mountain'?Math.sin(pz*.0022)*.018:routeStyle==='expressway'?Math.sin(pz*.0012)*.006:0;
+      roadMesh.rotation.z=routeWave;
+      groundMesh.rotation.z=routeWave*.35;
 
       // Move road & grass centered ahead of player, snapping road Z to exact UV cycle so markings never jump!
       const snappedZ = Math.floor(pz / UV_CYCLE_Z) * UV_CYCLE_Z;
@@ -3007,7 +3132,7 @@
       ui.vignette.style.opacity = vOp.toFixed(2);
 
       // Update Web Audio engine synth
-      sound.update(phys.rpm, phys.throttle, phys.speed, gameState.phase === 'playing');
+      sound.update(phys.rpm, phys.throttle, phys.speed, gameState.phase === 'playing', WORLD_CARS[worldSave.selectedCar] || WORLD_CARS[0]);
     }
 
 
@@ -3026,7 +3151,14 @@
       {name:'深海 R',price:460000,color:0x0891b2,accent:0x67e8f9,power:145,desc:'高下壓力空力賽道機器',className:'空力賽車',shape:'aero',width:1.08,length:1.08,bodyHeight:.9,bodyLength:1.08,roofHeight:.82,wingWidth:1.38,icon:'🌊'},
       {name:'煉獄 V8',price:650000,color:0xea580c,accent:0xfde68a,power:155,desc:'肌肉車風格大排量猛獸',className:'美式肌肉車',shape:'muscle',width:1.12,length:1.12,bodyHeight:1.1,bodyLength:1.08,roofHeight:1.08,wingWidth:.9,icon:'🔥'},
       {name:'碳纖狼',price:900000,color:0x52525b,accent:0xe5e7eb,power:165,desc:'碳纖維原型賽車空力車身',className:'原型賽車',shape:'prototype',width:1.1,length:1.12,bodyHeight:.88,bodyLength:1.12,roofHeight:.78,wingWidth:1.42,icon:'🐺'},
-      {name:'極光終極超跑',price:1300000,color:0xf472b6,accent:0xfdf2f8,power:175,desc:'限量收藏級旗艦 Hypercar',className:'頂級超跑',shape:'hyper',width:1.1,length:1.1,bodyHeight:.9,bodyLength:1.12,roofHeight:.82,wingWidth:1.32,icon:'🌌'}
+      {name:'極光終極超跑',price:1300000,color:0xf472b6,accent:0xfdf2f8,power:175,desc:'限量收藏級旗艦 Hypercar',className:'頂級超跑',shape:'hyper',width:1.1,length:1.1,bodyHeight:.9,bodyLength:1.12,roofHeight:.82,wingWidth:1.32,icon:'🌌'},
+      {name:'赤焰烈馬',price:1550000,color:0xdc2626,accent:0xfef2f2,power:182,desc:'高轉速 V12 公路猛獸',className:'超級跑車',shape:'gt',width:1.08,length:1.12,bodyHeight:1,bodyLength:1.1,roofHeight:.9,wingWidth:1.2,icon:'🐎'},
+      {name:'電光 E-R',price:1800000,color:0x0ea5e9,accent:0xe0f2fe,power:188,desc:'瞬間爆發的電動性能車',className:'電動超跑',shape:'aero',width:1.12,length:1.08,bodyHeight:.9,bodyLength:1.08,roofHeight:.82,wingWidth:1.3,icon:'⚡'},
+      {name:'黑曜戰神',price:2100000,color:0x18181b,accent:0xfacc15,power:194,desc:'黑金塗裝與競技空力',className:'旗艦超跑',shape:'hyper',width:1.14,length:1.1,bodyHeight:.92,bodyLength:1.1,roofHeight:.82,wingWidth:1.4,icon:'🖤'},
+      {name:'冰川 GT-R',price:2400000,color:0x7dd3fc,accent:0xffffff,power:200,desc:'低溫賽道調校全能 GT',className:'賽道 GT',shape:'racing',width:1.08,length:1.08,bodyHeight:.94,bodyLength:1.08,roofHeight:.88,wingWidth:1.3,icon:'🧊'},
+      {name:'毒液 X',price:2750000,color:0x65a30d,accent:0xd9f99d,power:208,desc:'極致寬體與高速下壓力',className:'極限超跑',shape:'wide',width:1.16,length:1.1,bodyHeight:.9,bodyLength:1.1,roofHeight:.82,wingWidth:1.45,icon:'☣️'},
+      {name:'星際原型',price:3100000,color:0x64748b,accent:0x38bdf8,power:215,desc:'未來科技原型競速車',className:'原型賽車',shape:'prototype',width:1.12,length:1.14,bodyHeight:.86,bodyLength:1.12,roofHeight:.78,wingWidth:1.5,icon:'🚀'},
+      {name:'天際線 R',price:3500000,color:0x1d4ed8,accent:0xfbbf24,power:222,desc:'高速公路王者級巡航跑車',className:'公路旗艦',shape:'sport',width:1.1,length:1.12,bodyHeight:.96,bodyLength:1.1,roofHeight:.9,wingWidth:1.28,icon:'🌠'}
     ];
     const WORLD_MAPS = [
       {id:'sunset',name:'黃金海岸',price:0,sky:0xcfa88a,ground:0x3a5330,road:0x24272d,desc:'原始夕陽公路',owned:true,icon:'🌅'},
@@ -3034,12 +3166,16 @@
       {id:'desert',name:'赤色沙漠',price:1200,sky:0xe9ad76,ground:0x9b6b3e,road:0x40332c,desc:'暖色沙丘景觀',icon:'🏜️'},
       {id:'night',name:'霓虹夜城',price:1800,sky:0x101b3b,ground:0x18243c,road:0x171b2b,desc:'深藍夜色氛圍',icon:'🌃'},
       {id:'snow',name:'雪境山谷',price:2200,sky:0xb8d5e8,ground:0xb9cbd6,road:0x4b5965,desc:'冰雪山谷主題',icon:'❄️'},
-      {id:'volcano',name:'火山地帶',price:2800,sky:0x6b3430,ground:0x392b2a,road:0x252124,desc:'熔岩色調環境',icon:'🌋'}
+      {id:'volcano',name:'火山地帶',price:2800,sky:0x6b3430,ground:0x392b2a,road:0x252124,desc:'熔岩色調環境',icon:'🌋'},
+      {id:'mountain',name:'蜿蜒山路',price:3200,sky:0x9bb5c8,ground:0x31533b,road:0x303943,desc:'山景主題・連續彎道風格',icon:'⛰️'},
+      {id:'plain',name:'無盡平原',price:3200,sky:0xb8d2dc,ground:0x78945a,road:0x34383d,desc:'開闊平直道路風格',icon:'🌾'},
+      {id:'expressway',name:'霧都高速',price:3800,sky:0x64748b,ground:0x263442,road:0x202a36,desc:'高架高速公路與濃霧氛圍',icon:'🌫️'}
     ];
     const worldSaveKey='apex_world_save_v1';
     let worldSave={coins:1200,ownedCars:[0],selectedCar:0,previewCar:0,ownedMaps:['sunset'],selectedMap:'sunset',lastClaim:'',streak:0,missionDay:'',missions:{}};
     try{const old=JSON.parse(本機存檔.getItem(worldSaveKey)||'null');if(old)worldSave={...worldSave,...old};}catch(e){}
     if(!Array.isArray(worldSave.ownedCars))worldSave.ownedCars=[0];
+    worldSave.driverName=String(worldSave.driverName||'');
     if(!Array.isArray(worldSave.ownedMaps))worldSave.ownedMaps=['sunset'];
     worldSave.ownedCars=[...new Set([0,...worldSave.ownedCars.map(Number).filter(i=>Number.isInteger(i)&&i>=0&&i<WORLD_CARS.length)])];
     worldSave.selectedCar=Number.isInteger(Number(worldSave.selectedCar))&&WORLD_CARS[Number(worldSave.selectedCar)]?Number(worldSave.selectedCar):0;
@@ -3050,9 +3186,12 @@
     if(!worldSave.missions)worldSave.missions={distance:0,fast:0,near:0,claimed:[]};
     worldSave.missions.claimed=worldSave.missions.claimed||[];
     function saveWorld(){try{本機存檔.setItem(worldSaveKey,JSON.stringify(worldSave));}catch(e){}}
-    function worldToast(msg){const el=document.getElementById('world-toast');el.textContent=msg;el.style.display='block';clearTimeout(worldToast.timer);worldToast.timer=setTimeout(()=>el.style.display='none',2200);}
+    function worldToast(msg){const el=document.getElementById('world-toast');el.textContent=msg;el.style.display='block';clearTimeout(worldToast.timer);worldToast.timer=setTimeout(()=>el.style.display='none',Math.max(2200,msg.length*120));}
     function worldCoins(n){worldSave.coins+=n;saveWorld();renderWorld();}
-    function getSelectedPowerMultiplier(){const spec=WORLD_CARS[worldSave.selectedCar]||WORLD_CARS[0];return .7+(spec.power/100)*.3;}
+    function getSelectedPowerProgress(){const spec=WORLD_CARS[worldSave.selectedCar]||WORLD_CARS[0];return Math.max(0,Math.min(1,(spec.power-100)/122));}
+    // 入門車維持原本手感；高價車逐級拉開差距，頂級車約有 2.35 倍輸出。
+    function getSelectedPowerMultiplier(){return 1+Math.pow(getSelectedPowerProgress(),1.15)*1.35;}
+    function getSelectedSpeedMultiplier(){return 1+getSelectedPowerProgress()*0.20;}
     let garagePreviewRenderer=null,garagePreviewScene=null,garagePreview切換視角=null,garagePreviewCar=null;
     function initGaragePreview(){
       const canvas=document.getElementById('garage-preview');if(!canvas||garagePreviewRenderer)return;
@@ -3127,6 +3266,14 @@
       document.getElementById('garage-preview-class').textContent=c.className;
       if(garagePreviewCar)applyCarLook(garagePreviewCar,c,i);
       document.getElementById('selected-car-label').textContent='目前駕駛：'+WORLD_CARS[worldSave.selectedCar].name;
+      const stage=document.querySelector('.garage-preview-stage');
+      if(stage&&!stage.dataset.dragReady){
+        stage.dataset.dragReady='1';let dragging=false,lastX=0;
+        stage.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;stage.setPointerCapture(e.pointerId);});
+        stage.addEventListener('pointermove',e=>{if(!dragging||!garagePreviewCar)return;garagePreviewCar.root.rotation.y+=(e.clientX-lastX)*.012;lastX=e.clientX;});
+        stage.addEventListener('pointerup',()=>dragging=false);
+        stage.addEventListener('pointercancel',()=>dragging=false);
+      }
     }
     function previewGarageCar(i){worldSave.previewCar=i;saveWorld();renderGarageShowcase();}
     function purchaseOrSelectCar(i){
@@ -3139,13 +3286,14 @@
     }
     function renderWorld(){
       document.getElementById('world-coins').textContent=worldSave.coins.toLocaleString();
+      const summary=document.getElementById('hub-selected-summary');if(summary)summary.textContent='目前車輛：'+WORLD_CARS[worldSave.selectedCar].name+'　｜　目前地圖：'+(WORLD_MAPS.find(m=>m.id===worldSave.selectedMap)?.name||'預設地圖');
       document.getElementById('selected-car-label').textContent='目前駕駛：'+WORLD_CARS[worldSave.selectedCar].name;
       initGaragePreview();renderGarageShowcase();
       const garage=document.getElementById('garage-grid');garage.innerHTML='';
       WORLD_CARS.forEach((c,i)=>{const own=worldSave.ownedCars.includes(i),sel=worldSave.selectedCar===i,short=c.price-worldSave.coins;
         const card=document.createElement('div');card.className='world-card car-card'+(sel?' selected':'');
         const buyLabel=sel?'目前駕駛':own?'使用這台':short>0?'金幣不足 · 差 '+short.toLocaleString():'🪙 '+c.price.toLocaleString()+' 解鎖';
-        card.innerHTML=`<div class="car-swatch">${carArtwork(c,i)}</div><h3>${String(i+1).padStart(2,'0')} · ${c.name}</h3><p>${c.desc}</p><div class="car-meta"><span>${c.className}</span><span>性能 ${c.power}</span></div><div class="car-actions"><button class="world-action preview-car-btn" type="button">查看展示</button><button class="world-action ${sel?'primary':''} buy-car-btn" type="button" ${!own&&short>0?'disabled':''}>${buyLabel}</button></div><div class="car-price-note">${own?'已收藏':('解鎖價格：🪙 '+c.price.toLocaleString())}</div>`;
+        card.innerHTML=`<div class="car-swatch">${carArtwork(c,i)}</div><h3>${String(i+1).padStart(2,'0')} · ${c.name}</h3><p>${c.desc}</p><div class="car-meta"><span>${c.className}</span><span>性能 ${c.power} · 動力 ${Math.round((1+Math.pow(Math.max(0,Math.min(1,(c.power-100)/122)),1.15)*1.35)*100)}%</span></div><div class="car-actions"><button class="world-action preview-car-btn" type="button">查看展示</button><button class="world-action ${sel?'primary':''} buy-car-btn" type="button" ${!own&&short>0?'disabled':''}>${buyLabel}</button></div><div class="car-price-note">${own?'已收藏':('解鎖價格：🪙 '+c.price.toLocaleString())}</div>`;
         card.querySelector('.preview-car-btn').onclick=()=>{previewGarageCar(i);worldToast('展示中：'+c.name);};
         card.querySelector('.buy-car-btn').onclick=()=>purchaseOrSelectCar(i);
         garage.appendChild(card);
@@ -3168,9 +3316,57 @@
       });
       const claimed=worldSave.lastClaim===dayKey;document.getElementById('claim-daily').disabled=claimed;document.getElementById('claim-daily').textContent=claimed?'今日已領取':'領取今日獎勵';document.getElementById('daily-status').textContent=claimed?'今天的補給已經領取，明天再來！':'登入補給已準備好，連續登入第 '+(worldSave.streak+1)+' 天。';
     }
-    document.getElementById('world-menu-btn').onclick=()=>document.getElementById('world-panel').classList.add('open');
+    const driverNameInput=document.getElementById('driver-name');
+    // 車手名稱允許中英文、數字、底線與連字號。
+    driverNameInput.value=String(worldSave.driverName||'').replace(/[^\u3400-\u9fffA-Za-z0-9_-]/g,'').slice(0,16);
+    driverNameInput.addEventListener('input',()=>{
+      const cleaned=driverNameInput.value.replace(/[^\u3400-\u9fffA-Za-z0-9_-]/g,'').slice(0,16);
+      if(driverNameInput.value!==cleaned)driverNameInput.value=cleaned;
+    });
+    let aiLaneAssist=false, aiLaneTarget=1;
+    async function crewPasswordHash(email,password){
+      const bytes=new TextEncoder().encode(email.toLowerCase()+'|MUTOU_SPEED_CREW|'+password);
+      const digest=await crypto.subtle.digest('SHA-256',bytes);
+      return Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,'0')).join('');
+    }
+    function enterCrewHub(email){
+      const name=driverNameInput.value.trim()||email.split('@')[0].replace(/[^\u3400-\u9fffA-Za-z0-9_-]/g,'').slice(0,16)||'木頭車手';
+      worldSave.driverName=name;saveWorld();
+      document.getElementById('crew-home').classList.add('hidden');
+      document.getElementById('world-menu-btn').style.display='block';
+      document.getElementById('world-panel').classList.add('open');
+      openHubTab('start');
+      worldToast('登入成功，歡迎車手 '+name+'！');
+    }
+    async function crewAuth(mode){
+      const email=document.getElementById('crew-email').value.trim().toLowerCase();
+      const password=document.getElementById('crew-password').value;
+      if(!/^[^\s@]+@gmail\.com$/i.test(email)){worldToast('請輸入有效的 @gmail.com 地址');document.getElementById('crew-email').focus();return;}
+      if(password.length<8){worldToast('遊戲專用密碼至少需要 8 碼');document.getElementById('crew-password').focus();return;}
+      const key='mutou_local_accounts_v1';let accounts={};
+      try{accounts=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){accounts={};}
+      const hash=await crewPasswordHash(email,password);
+      if(mode==='register'){
+        if(accounts[email]){worldToast('這個 Gmail 已建立帳號，請直接登入');return;}
+        accounts[email]={hash};localStorage.setItem(key,JSON.stringify(accounts));
+        worldToast('本機帳號建立成功，請再按「登入遊戲帳號」進入遊戲');return;
+      }else if(!accounts[email]||accounts[email].hash!==hash){worldToast('帳號或遊戲密碼錯誤，或尚未建立帳號');return;}
+      enterCrewHub(email);
+    }
+    // 讓下方的 Firebase 模組也能使用這兩個函式
+    window.worldToast=worldToast;
+    window.enterCrewHub=enterCrewHub;
+    document.getElementById('crew-register').onclick=()=>crewAuth('register').catch(()=>worldToast('帳號處理失敗，請確認瀏覽器支援安全加密功能'));
+    document.getElementById('crew-login').onclick=()=>crewAuth('login').catch(()=>worldToast('登入失敗，請稍後再試'));
+    document.getElementById('btn-autopilot').onclick=()=>{aiLaneAssist=!aiLaneAssist;document.getElementById('btn-autopilot').classList.toggle('active',aiLaneAssist);worldToast(aiLaneAssist?'AI 車道輔助已啟動':'AI 車道輔助已關閉');};
+    document.getElementById('hub-start-drive').onclick=()=>{document.getElementById('world-panel').classList.remove('open');document.getElementById('start-modal').classList.remove('hidden');};
+    document.getElementById('world-menu-btn').onclick=()=>{document.getElementById('world-panel').classList.add('open');openHubTab('start');};
     document.getElementById('world-close').onclick=()=>document.getElementById('world-panel').classList.remove('open');
-    document.querySelectorAll('.world-tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.world-tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.world-view').forEach(x=>x.classList.toggle('active',x.id==='view-'+b.dataset.tab));});
+    const openHubTab=(tab)=>{document.querySelectorAll('.world-tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));document.querySelectorAll('.world-view').forEach(x=>x.classList.toggle('active',x.id==='view-'+tab));};
+    document.querySelectorAll('.world-tab').forEach(b=>b.onclick=()=>openHubTab(b.dataset.tab));
+    document.querySelectorAll('[data-goto-tab]').forEach(b=>b.onclick=()=>openHubTab(b.dataset.gotoTab));
+    document.getElementById('hub-ai-toggle')?.addEventListener('click',()=>{aiLaneAssist=!aiLaneAssist;document.getElementById('btn-autopilot')?.classList.toggle('active',aiLaneAssist);worldToast(aiLaneAssist?'AI 車道輔助已啟動':'AI 車道輔助已關閉');});
+    document.getElementById('local-best-score').textContent=localStorage.getItem('mutou_best_score')||'0';
     document.getElementById('claim-daily').onclick=()=>{if(worldSave.lastClaim===dayKey)return;worldSave.lastClaim=dayKey;worldSave.streak++;worldSave.coins+=3000;saveWorld();renderWorld();worldToast('每日獎勵已領取：+3,000 金幣');};
     const worldPanel=document.getElementById('world-panel');worldPanel.addEventListener('click',e=>{if(e.target===worldPanel)worldPanel.classList.remove('open');});
     applyCarLook(playerCar,WORLD_CARS[worldSave.selectedCar]||WORLD_CARS[0],worldSave.selectedCar);
@@ -3213,5 +3409,129 @@
 
     requestAnimationFrame(animate);
   </script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+  import {
+    getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+    GoogleAuthProvider, signInWithPopup, setPersistence, browserLocalPersistence
+  } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+  import {
+    getFirestore, doc, setDoc, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAPUOIAbZ97JD_JcwWLIyjCW8Z87RaUhyM",
+    authDomain: "planning-with-ai-4dc1e.firebaseapp.com",
+    projectId: "planning-with-ai-4dc1e",
+    storageBucket: "planning-with-ai-4dc1e.firebasestorage.app",
+    messagingSenderId: "848668603889",
+    appId: "1:848668603889:web:9a765f4b0bb70eb3e24050"
+  };
+
+  const firebaseApp = initializeApp(firebaseConfig);
+  const auth = getAuth(firebaseApp);
+  const db = getFirestore(firebaseApp);
+
+  const registerButton = document.getElementById("crew-register");
+  const loginButton = document.getElementById("crew-login");
+  const googleLoginButton = document.getElementById("crew-google-login");
+
+  setPersistence(auth, browserLocalPersistence).catch(console.error);
+
+  function showAuthError(error) {
+    const messages = {
+      "auth/email-already-in-use": "這個 Gmail 已經註冊，請直接登入。",
+      "auth/invalid-email": "Gmail 地址格式不正確。",
+      "auth/weak-password": "遊戲專用密碼至少需要 8 碼。",
+      "auth/user-not-found": "找不到這個帳號，請先建立遊戲帳號。",
+      "auth/wrong-password": "遊戲密碼錯誤，請重新輸入。",
+      "auth/invalid-credential": "帳號或密碼錯誤，請確認後再試。",
+      "auth/too-many-requests": "嘗試次數過多，請稍後再試。",
+      "auth/network-request-failed": "網路連線失敗，請檢查網路後再試。",
+      "auth/operation-not-allowed": "Firebase 尚未啟用對應的登入方式，請到 Authentication → Sign-in method 啟用。",
+      "auth/unauthorized-domain": "這個網站網域尚未加入 Firebase 授權網域。請到 Authentication → Settings → Authorized domains 新增目前網域。",
+      "auth/popup-blocked": "登入視窗被瀏覽器封鎖，請允許此網站開啟彈出視窗。",
+      "auth/popup-closed-by-user": "你已關閉 Google 登入視窗。"
+    };
+    worldToast(messages[error.code] || ("Firebase 登入失敗：" + (error.message || error.code)));
+    console.error("Firebase authentication error:", error);
+  }
+
+  async function savePlayerProfile(user, preferredName) {
+    const playerName = (preferredName || user.displayName || user.email?.split("@")[0] || "車手").trim();
+    await setDoc(doc(db, "players", user.uid), {
+      name: playerName,
+      email: user.email || "",
+      photoURL: user.photoURL || "",
+      lastLogin: serverTimestamp()
+    }, { merge: true });
+    return playerName;
+  }
+
+  async function authenticate(mode) {
+    const email = document.getElementById("crew-email").value.trim().toLowerCase();
+    const password = document.getElementById("crew-password").value;
+    const playerName = document.getElementById("driver-name").value.trim();
+
+    if (!/^[^\s@]+@gmail\.com$/i.test(email)) {
+      worldToast("請輸入有效的 @gmail.com 地址");
+      document.getElementById("crew-email").focus();
+      return;
+    }
+    if (password.length < 8) {
+      worldToast("遊戲專用密碼至少需要 8 碼");
+      document.getElementById("crew-password").focus();
+      return;
+    }
+
+    registerButton.disabled = true;
+    loginButton.disabled = true;
+    try {
+      await setPersistence(auth, browserLocalPersistence);
+      const credential = mode === "register"
+        ? await createUserWithEmailAndPassword(auth, email, password)
+        : await signInWithEmailAndPassword(auth, email, password);
+      await savePlayerProfile(credential.user, playerName);
+      worldToast(mode === "register" ? "Firebase 雲端帳號建立成功！" : "登入成功！");
+      window.enterCrewHub(credential.user.email);
+    } catch (error) {
+      showAuthError(error);
+    } finally {
+      registerButton.disabled = false;
+      loginButton.disabled = false;
+    }
+  }
+
+  async function loginWithGoogle() {
+    googleLoginButton.disabled = true;
+    try {
+      if (location.protocol === "file:") {
+        worldToast("直接開啟檔案無法用 Google 登入，請改用 http://localhost 或部署到網站後再開啟。");
+        return;
+      }
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      const result = await signInWithPopup(auth, provider);
+      window.enterCrewHub(result.user.email);
+      try {
+        await savePlayerProfile(result.user, document.getElementById("driver-name").value.trim());
+        worldToast("Google 登入成功！玩家資料已同步到雲端。");
+      } catch (saveError) {
+        console.error("Firestore save error:", saveError);
+        worldToast("已登入，但雲端資料儲存失敗，請檢查 Firestore 安全規則。");
+      }
+    } catch (error) {
+      showAuthError(error);
+    } finally {
+      googleLoginButton.disabled = false;
+    }
+  }
+
+  registerButton.onclick = () => authenticate("register");
+  loginButton.onclick = () => authenticate("login");
+  googleLoginButton.onclick = loginWithGoogle;
+</script>
+
 </body>
 </html>
