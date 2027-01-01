@@ -909,6 +909,14 @@
     </div>
   </div>
 
+  <!-- 開賽倒數 -->
+  <div id="mp-countdown-overlay" style="display:none;position:fixed;inset:0;z-index:50;align-items:center;justify-content:center;background:rgba(0,0,0,.45);pointer-events:none">
+    <div style="text-align:center">
+      <div id="mp-countdown-num" style="font-size:96px;font-weight:1000;color:#fff;text-shadow:0 8px 30px #000">3</div>
+      <div id="mp-countdown-sub" style="font-size:18px;font-weight:800;color:#fde68a;letter-spacing:2px">等待所有車手進入賽道…</div>
+    </div>
+  </div>
+
   <!-- 多人比賽結果 / 完賽選單 -->
   <div class="modal-overlay hidden" id="race-result-modal">
     <div class="modal-card">
@@ -994,42 +1002,87 @@
         <h3>⚙️ 遊戲設定</h3>
         <div class="world-grid">
           <div class="world-card"><h3>駕駛輔助</h3><p>AI 車道輔助可協助判斷車流並保持行駛路線。</p><button class="world-action" id="hub-ai-toggle">切換 AI 車道輔助</button></div>
-          <div class="world-card"><h3>操作說明</h3><p>W／↑ 加速、S／↓ 煞車、A／D 轉向、C 切換視角、R 重新定位。</p></div>
+          <div class="world-card"><h3>操作說明</h3><p>W／↑ 加速、S／↓ 煞車、A／D 轉向、C 切換視角、R 重新定位、H 揮動鐵鎚（管理員）。</p></div>
           <div class="world-card"><h3>聲音</h3><p>進入駕駛後可使用遊戲內的聲音控制調整音效。</p></div>
+          <div class="world-card" style="grid-column:1/-1;border:1px solid #fbbf2455">
+            <h3>🛠️ 管理員系統</h3>
+            <p id="admin-status-note">輸入管理員密鑰解鎖後台。可無限金幣、解鎖全車輛／地圖、無限速度、使用管理員車與鐵鎚。</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+              <input id="admin-key-input" type="password" placeholder="管理員密鑰" style="flex:1;min-width:160px;padding:12px;border-radius:10px;border:1px solid #64748b;background:#0f172a;color:#fff">
+              <button class="world-action primary" id="admin-unlock-btn" type="button" style="width:auto;margin:0">解鎖</button>
+            </div>
+            <div id="admin-panel" style="display:none;margin-top:12px">
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">
+                <button class="world-action" id="admin-infinite-coins" type="button">💰 無限金幣</button>
+                <button class="world-action" id="admin-unlock-all" type="button">🚗 解鎖全部</button>
+                <button class="world-action" id="admin-god-speed" type="button">⚡ 無限速度</button>
+                <button class="world-action" id="admin-equip-car" type="button">👑 管理員車</button>
+                <button class="world-action" id="admin-toggle-hammer" type="button">🔨 鐵鎚工具</button>
+                <button class="world-action" id="admin-lock-btn" type="button" style="background:#7f1d1d">鎖定管理</button>
+              </div>
+              <p class="world-note" style="margin-top:10px;margin-bottom:0">鐵鎚會顯示在車上（像 Roblox 建造鎚）。按 H 揮動。僅本機生效，不影響其他玩家公平性設定以外的伺服器資料。</p>
+            </div>
+          </div>
         </div>
       </section>
       <section class="world-view" id="view-multiplayer">
-        <div class="world-card" style="max-width:720px;margin:0 auto">
-          <h3>🌐 線上競速大廳</h3>
-          <p id="mp-status" class="world-note">登入後可建立房間，或從下方伺服器列表一鍵加入。</p>
-
-          <div id="mp-lobby" style="display:none;margin:16px 0">
-            <div style="font-size:28px;font-weight:900;letter-spacing:4px;color:#7dd3fc" id="mp-room-code">------</div>
-            <p style="margin:8px 0 16px">目前房間（也可分享代碼給好友）</p>
-            <div id="mp-player-list" style="text-align:left;margin-bottom:16px"></div>
-            <button class="world-action primary" id="mp-start-btn" style="display:none" type="button">開始比賽</button>
-            <button class="world-action" id="mp-leave-btn" type="button">離開房間</button>
+        <div style="max-width:860px;margin:0 auto">
+          <!-- 大廳標題列 -->
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+            <div>
+              <div style="color:#7dd3fc;font-size:11px;font-weight:900;letter-spacing:3px">ONLINE LOBBY</div>
+              <h3 style="margin:6px 0 0;font-size:clamp(22px,4vw,32px)">🌐 線上競速大廳</h3>
+            </div>
+            <div id="mp-status-badge" style="padding:8px 14px;border-radius:999px;border:1px solid #38bdf855;background:#0c4a6e55;color:#e0f2fe;font-size:12px;font-weight:800">未連線</div>
           </div>
+          <p id="mp-status" class="world-note" style="margin-bottom:16px">登入後可建立房間，或從伺服器列表一鍵加入。不用輸入密碼。</p>
 
-          <div id="mp-actions">
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
-              <button class="world-action primary" id="mp-create-btn" type="button">建立房間</button>
-              <button class="world-action" id="mp-refresh-btn" type="button">🔄 重新搜尋</button>
-            </div>
-            <div style="text-align:left;margin:8px 0 6px;font-weight:800;color:#7dd3fc">伺服器列表</div>
-            <div id="mp-server-list" style="text-align:left;max-height:320px;overflow:auto;margin-bottom:12px">
-              <p class="world-note">按「重新搜尋」載入可加入的房間</p>
-            </div>
-            <details style="margin-top:8px">
-              <summary style="cursor:pointer;color:#94a3b8;font-size:12px">進階：手動輸入房間代碼</summary>
-              <div style="display:flex;gap:8px;margin-top:10px">
-                <input id="mp-join-code" placeholder="輸入房間代碼" maxlength="6"
-                       style="flex:1;padding:12px;border-radius:10px;border:1px solid #64748b;background:#0f172a;color:white;text-transform:uppercase;letter-spacing:2px">
-                <button class="world-action" id="mp-join-btn" type="button">加入</button>
+          <!-- 已在房間內的大廳 -->
+          <div id="mp-lobby" style="display:none;margin-bottom:18px">
+            <div class="world-card" style="padding:20px;border:1px solid #38bdf866;background:linear-gradient(145deg,#0b2037ee,#0f172aee)">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+                <div>
+                  <div style="font-size:11px;letter-spacing:2px;color:#7dd3fc;font-weight:900">ROOM CODE</div>
+                  <div style="font-size:34px;font-weight:1000;letter-spacing:6px;color:#7dd3fc" id="mp-room-code">------</div>
+                </div>
+                <div style="text-align:right">
+                  <div style="font-size:11px;color:#94a3b8;font-weight:700">狀態</div>
+                  <div id="mp-room-phase" style="font-size:15px;font-weight:900;color:#fde68a">等待中</div>
+                </div>
               </div>
-            </details>
+              <div style="font-size:12px;font-weight:800;color:#cbd5e1;margin-bottom:8px">車手席次</div>
+              <div id="mp-player-list" style="display:grid;gap:8px;margin-bottom:16px"></div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <button class="world-action primary" id="mp-start-btn" style="display:none;flex:1;min-width:140px" type="button">🏁 開始比賽</button>
+                <button class="world-action" id="mp-leave-btn" type="button" style="flex:1;min-width:120px;background:#7f1d1d;border-color:#fca5a566">離開房間</button>
+              </div>
+              <p class="world-note" style="margin-top:12px;margin-bottom:0">房主開始後，會等所有人進入畫面，再倒數 3 秒一起開跑。結束後可按「再來一場」續比。</p>
+            </div>
           </div>
-          <p class="world-note">不用打密碼：從伺服器列表點「加入」即可。比賽結束後房主可再按「開始比賽」續比。</p>
+
+          <!-- 伺服器瀏覽器 -->
+          <div id="mp-actions">
+            <div class="world-card" style="padding:18px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+                <div style="font-weight:900;color:#7dd3fc">伺服器列表</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button class="world-action primary" id="mp-create-btn" type="button" style="width:auto;margin:0;padding:10px 16px">＋ 建立房間</button>
+                  <button class="world-action" id="mp-refresh-btn" type="button" style="width:auto;margin:0;padding:10px 16px">🔄 重新搜尋</button>
+                </div>
+              </div>
+              <div id="mp-server-list" style="text-align:left;max-height:340px;overflow:auto;min-height:80px">
+                <p class="world-note">按「重新搜尋」載入可加入的房間</p>
+              </div>
+              <details style="margin-top:14px">
+                <summary style="cursor:pointer;color:#94a3b8;font-size:12px">進階：手動輸入房間代碼</summary>
+                <div style="display:flex;gap:8px;margin-top:10px">
+                  <input id="mp-join-code" placeholder="輸入房間代碼" maxlength="6"
+                         style="flex:1;padding:12px;border-radius:10px;border:1px solid #64748b;background:#0f172a;color:white;text-transform:uppercase;letter-spacing:2px">
+                  <button class="world-action" id="mp-join-btn" type="button" style="width:auto;margin:0">加入</button>
+                </div>
+              </details>
+            </div>
+          </div>
         </div>
       </section>
       <p class="world-note">存檔使用此瀏覽器的 本機存檔。清除瀏覽器資料或換裝置，進度不會自動同步。</p>
@@ -1913,6 +1966,22 @@
         wheelMeshes.push(w);
       }
 
+      // Roblox 風格鐵鎚（管理員工具）
+      const hammer = new THREE.Group();
+      const handleMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85 });
+      const headMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.35 });
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.15, 8), handleMat);
+      handle.position.y = 0.45;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.28, 0.28), headMat);
+      head.position.y = 1.05;
+      const peen = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.42), headMat);
+      peen.position.set(0, 1.05, 0);
+      hammer.add(handle, head, peen);
+      hammer.position.set(1.15, 0.55, 0.2);
+      hammer.rotation.z = -0.35;
+      hammer.visible = false;
+      bodyGroup.add(hammer);
+
       return {
         root,
         bodyGroup,
@@ -1921,6 +1990,7 @@
         wingBlade,
         wheelMeshes,
         frontPivots,
+        hammer,
         tailBarMat,
         brakeClusterMat,
         brakeGlowLight,
@@ -2441,6 +2511,9 @@
       }
       if (e.code === 'KeyC') toggle切換視角Mode();
       if (e.code === 'KeyR' && gameState.phase !== 'start') resetGame(true);
+      if (e.code === 'KeyH' && window.MUTOU_ADMIN?.enabled && window.MUTOU_ADMIN?.hammer) {
+        window.MUTOU_ADMIN.swingHammer?.();
+      }
     });
 
     window.addEventListener('keyup', (e) => {
@@ -2513,7 +2586,11 @@
       spectating: false,
       penaltyTimer: 0,
       myPlace: 0,
-      myPrize: 0
+      myPrize: 0,
+      canDrive: true,       // 等全員進場＋倒數結束才 true
+      syncing: false,       // 等待其他玩家
+      countdownLeft: 0,     // 開賽倒數秒數
+      goAt: 0
     };
 
     try {
@@ -2752,8 +2829,34 @@
           <b style="color:#fde68a">🪙 ${prize.toLocaleString()}</b>
         </div>`;
       }).join('') || '<p class="world-note">尚無完賽資料</p>';
+      // 強制顯示結算（避免被其他面板蓋住）
       modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+      modal.style.zIndex = '80';
+      document.getElementById('world-panel')?.classList.remove('open');
       if (allDone) gameState.phase = 'gameover';
+    }
+
+    function updateMpCountdownUI() {
+      const ov = document.getElementById('mp-countdown-overlay');
+      const num = document.getElementById('mp-countdown-num');
+      const sub = document.getElementById('mp-countdown-sub');
+      if (!ov) return;
+      if (!mpRace.active || mpRace.canDrive || mpRace.finished || mpRace.spectating) {
+        ov.style.display = 'none';
+        return;
+      }
+      ov.style.display = 'flex';
+      if (mpRace.syncing) {
+        if (num) num.textContent = '…';
+        if (sub) sub.textContent = '等待所有車手進入賽道…';
+      } else if (mpRace.countdownLeft > 0) {
+        if (num) num.textContent = String(Math.max(1, Math.ceil(mpRace.countdownLeft)));
+        if (sub) sub.textContent = '即將開賽';
+      } else {
+        if (num) num.textContent = 'GO';
+        if (sub) sub.textContent = '起跑！';
+      }
     }
 
     function enterSpectateMode() {
@@ -2811,7 +2914,11 @@
         }
       }
 
-      const playing = gameState.phase === 'playing' && mpRace.penaltyTimer <= 0 && !mpRace.finished && !mpRace.spectating;
+      const playing = gameState.phase === 'playing'
+        && mpRace.penaltyTimer <= 0
+        && !mpRace.finished
+        && !mpRace.spectating
+        && (!mpRace.active || mpRace.canDrive);
       const targetThrottle = playing && input.gas ? 1 : 0;
       const target煞車 = playing && input.brake ? 1 : 0;
       let rawSteer = playing ? ((input.right ? 1 : 0) - (input.left ? 1 : 0)) : 0;
@@ -2916,7 +3023,11 @@
       const rollingRes = absSpeed > 0.05 ? -Math.sign(phys.speed) * (240 + absSpeed * 14) : 0;
       const engine煞車 = (phys.throttle < 0.05 && phys.speed > 0.5) ? -(420 + phys.speed * 22) : 0;
 
-      const totalLongForce = longForce + dragForce + rollingRes + engine煞車;
+      if (window.MUTOU_ADMIN?.godSpeed && phys.throttle > 0.05) {
+        longForce *= 2.8;
+        // 取消高車速空氣阻力懲罰感
+      }
+      const totalLongForce = longForce + (window.MUTOU_ADMIN?.godSpeed ? dragForce * 0.15 : dragForce) + rollingRes + engine煞車;
       const longAccel = totalLongForce / mass; // m/s^2
 
       const prevSpeed = phys.speed;
@@ -3395,7 +3506,8 @@
       {name:'冰川 GT-R',price:2400000,color:0x7dd3fc,accent:0xffffff,power:200,desc:'低溫賽道調校全能 GT',className:'賽道 GT',shape:'racing',width:1.08,length:1.08,bodyHeight:.94,bodyLength:1.08,roofHeight:.88,wingWidth:1.3,icon:'🧊'},
       {name:'毒液 X',price:2750000,color:0x65a30d,accent:0xd9f99d,power:208,desc:'極致寬體與高速下壓力',className:'極限超跑',shape:'wide',width:1.16,length:1.1,bodyHeight:.9,bodyLength:1.1,roofHeight:.82,wingWidth:1.45,icon:'☣️'},
       {name:'星際原型',price:3100000,color:0x64748b,accent:0x38bdf8,power:215,desc:'未來科技原型競速車',className:'原型賽車',shape:'prototype',width:1.12,length:1.14,bodyHeight:.86,bodyLength:1.12,roofHeight:.78,wingWidth:1.5,icon:'🚀'},
-      {name:'天際線 R',price:3500000,color:0x1d4ed8,accent:0xfbbf24,power:222,desc:'高速公路王者級巡航跑車',className:'公路旗艦',shape:'sport',width:1.1,length:1.12,bodyHeight:.96,bodyLength:1.1,roofHeight:.9,wingWidth:1.28,icon:'🌠'}
+      {name:'天際線 R',price:3500000,color:0x1d4ed8,accent:0xfbbf24,power:222,desc:'高速公路王者級巡航跑車',className:'公路旗艦',shape:'sport',width:1.1,length:1.12,bodyHeight:.96,bodyLength:1.1,roofHeight:.9,wingWidth:1.28,icon:'🌠'},
+      {name:'管理員・制裁者',price:0,color:0xfbbf24,accent:0x111827,power:320,desc:'管理員專用・超高輸出',className:'管理員',shape:'hyper',width:1.18,length:1.16,bodyHeight:.92,bodyLength:1.14,roofHeight:.8,wingWidth:1.55,icon:'👑',adminOnly:true}
     ];
     const WORLD_MAPS = [
       {id:'sunset',name:'黃金海岸',price:0,sky:0xcfa88a,ground:0x3a5330,road:0x24272d,desc:'原始夕陽公路',owned:true,icon:'🌅'},
@@ -3417,6 +3529,123 @@
     worldSave.ownedCars=[...new Set([0,...worldSave.ownedCars.map(Number).filter(i=>Number.isInteger(i)&&i>=0&&i<WORLD_CARS.length)])];
     worldSave.selectedCar=Number.isInteger(Number(worldSave.selectedCar))&&WORLD_CARS[Number(worldSave.selectedCar)]?Number(worldSave.selectedCar):0;
     worldSave.previewCar=Number.isInteger(Number(worldSave.previewCar))&&WORLD_CARS[Number(worldSave.previewCar)]?Number(worldSave.previewCar):worldSave.selectedCar;
+
+    // ========== 管理員系統 ==========
+    const ADMIN_SECRET = 'MUTOUADMIN'; // 設定頁輸入此密鑰解鎖
+    window.MUTOU_ADMIN = {
+      enabled: !!worldSave.adminUnlocked,
+      godSpeed: !!worldSave.adminGodSpeed,
+      hammer: !!worldSave.adminHammer,
+      hammerSwingT: 0,
+      unlock(key) {
+        if (String(key || '').trim() !== ADMIN_SECRET) return false;
+        this.enabled = true;
+        worldSave.adminUnlocked = true;
+        saveWorld();
+        this.refreshUI();
+        worldToast('管理員已解鎖');
+        return true;
+      },
+      lock() {
+        this.enabled = false;
+        this.godSpeed = false;
+        this.hammer = false;
+        worldSave.adminUnlocked = false;
+        worldSave.adminGodSpeed = false;
+        worldSave.adminHammer = false;
+        if (playerCar?.hammer) playerCar.hammer.visible = false;
+        saveWorld();
+        this.refreshUI();
+        worldToast('管理員已鎖定');
+      },
+      infiniteCoins() {
+        if (!this.enabled) return;
+        worldSave.coins = 999999999;
+        saveWorld();
+        renderWorld();
+        worldToast('金幣已設為無限');
+      },
+      unlockAll() {
+        if (!this.enabled) return;
+        worldSave.ownedCars = WORLD_CARS.map((_, i) => i);
+        worldSave.ownedMaps = WORLD_MAPS.map(m => m.id);
+        saveWorld();
+        renderWorld();
+        worldToast('已解鎖全部車輛與地圖');
+      },
+      toggleGodSpeed() {
+        if (!this.enabled) return;
+        this.godSpeed = !this.godSpeed;
+        worldSave.adminGodSpeed = this.godSpeed;
+        saveWorld();
+        worldToast(this.godSpeed ? '無限速度：開啟' : '無限速度：關閉');
+        this.refreshUI();
+      },
+      equipAdminCar() {
+        if (!this.enabled) return;
+        const idx = WORLD_CARS.findIndex(c => c.adminOnly);
+        if (idx < 0) return;
+        if (!worldSave.ownedCars.includes(idx)) worldSave.ownedCars.push(idx);
+        worldSave.selectedCar = idx;
+        worldSave.previewCar = idx;
+        applyCarLook(playerCar, WORLD_CARS[idx], idx);
+        saveWorld();
+        renderWorld();
+        worldToast('已裝備：管理員・制裁者');
+      },
+      toggleHammer() {
+        if (!this.enabled) return;
+        this.hammer = !this.hammer;
+        worldSave.adminHammer = this.hammer;
+        if (playerCar?.hammer) playerCar.hammer.visible = this.hammer;
+        saveWorld();
+        worldToast(this.hammer ? '鐵鎚已顯示（按 H 揮動）' : '鐵鎚已收起');
+        this.refreshUI();
+      },
+      swingHammer() {
+        if (!this.hammer || !playerCar?.hammer) return;
+        this.hammerSwingT = 0.35;
+      },
+      update(dt) {
+        if (!playerCar?.hammer) return;
+        playerCar.hammer.visible = !!(this.enabled && this.hammer);
+        if (this.hammerSwingT > 0) {
+          this.hammerSwingT = Math.max(0, this.hammerSwingT - dt);
+          const t = this.hammerSwingT / 0.35;
+          playerCar.hammer.rotation.x = -Math.sin((1 - t) * Math.PI) * 1.2;
+        } else {
+          playerCar.hammer.rotation.x = 0;
+        }
+      },
+      refreshUI() {
+        const panel = document.getElementById('admin-panel');
+        const note = document.getElementById('admin-status-note');
+        if (panel) panel.style.display = this.enabled ? 'block' : 'none';
+        if (note) {
+          note.textContent = this.enabled
+            ? `管理員已啟用｜速度 ${this.godSpeed ? '無限' : '一般'}｜鐵鎚 ${this.hammer ? '開' : '關'}`
+            : '輸入管理員密鑰解鎖後台。可無限金幣、解鎖全車輛／地圖、無限速度、使用管理員車與鐵鎚。';
+        }
+        if (playerCar?.hammer) playerCar.hammer.visible = !!(this.enabled && this.hammer);
+      }
+    };
+    // 恢復上次狀態
+    if (window.MUTOU_ADMIN.enabled && playerCar?.hammer && worldSave.adminHammer) {
+      playerCar.hammer.visible = true;
+      window.MUTOU_ADMIN.hammer = true;
+    }
+    setTimeout(() => window.MUTOU_ADMIN.refreshUI(), 100);
+
+    document.getElementById('admin-unlock-btn')?.addEventListener('click', () => {
+      const key = document.getElementById('admin-key-input')?.value || '';
+      if (!window.MUTOU_ADMIN.unlock(key)) worldToast('密鑰錯誤');
+    });
+    document.getElementById('admin-infinite-coins')?.addEventListener('click', () => window.MUTOU_ADMIN.infiniteCoins());
+    document.getElementById('admin-unlock-all')?.addEventListener('click', () => window.MUTOU_ADMIN.unlockAll());
+    document.getElementById('admin-god-speed')?.addEventListener('click', () => window.MUTOU_ADMIN.toggleGodSpeed());
+    document.getElementById('admin-equip-car')?.addEventListener('click', () => window.MUTOU_ADMIN.equipAdminCar());
+    document.getElementById('admin-toggle-hammer')?.addEventListener('click', () => window.MUTOU_ADMIN.toggleHammer());
+    document.getElementById('admin-lock-btn')?.addEventListener('click', () => window.MUTOU_ADMIN.lock());
     worldSave.coins=Math.max(0,Number(worldSave.coins)||0);
     const dayKey=new Date().toLocaleDateString('en-CA');
     if(worldSave.missionDay!==dayKey){worldSave.missionDay=dayKey;worldSave.missions={distance:0,fast:0,near:0,claimed:[]};}
@@ -3428,7 +3657,11 @@
     function getSelectedPowerProgress(){const spec=WORLD_CARS[worldSave.selectedCar]||WORLD_CARS[0];return Math.max(0,Math.min(1,(spec.power-100)/122));}
     // 入門車維持原本手感；高價車逐級拉開差距，頂級車約有 2.35 倍輸出。
     function getSelectedPowerMultiplier(){return 1+Math.pow(getSelectedPowerProgress(),1.15)*1.35;}
-    function getSelectedSpeedMultiplier(){return 1+getSelectedPowerProgress()*0.20;}
+    function getSelectedSpeedMultiplier(){
+      const base = 1 + getSelectedPowerProgress() * 0.20;
+      if (window.MUTOU_ADMIN?.godSpeed) return base * 4.5;
+      return base;
+    }
     let garagePreviewRenderer=null,garagePreviewScene=null,garagePreview切換視角=null,garagePreviewCar=null;
     function initGaragePreview(){
       const canvas=document.getElementById('garage-preview');if(!canvas||garagePreviewRenderer)return;
@@ -3527,10 +3760,12 @@
       document.getElementById('selected-car-label').textContent='目前駕駛：'+WORLD_CARS[worldSave.selectedCar].name;
       initGaragePreview();renderGarageShowcase();
       const garage=document.getElementById('garage-grid');garage.innerHTML='';
-      WORLD_CARS.forEach((c,i)=>{const own=worldSave.ownedCars.includes(i),sel=worldSave.selectedCar===i,short=c.price-worldSave.coins;
+      WORLD_CARS.forEach((c,i)=>{
+        if (c.adminOnly && !window.MUTOU_ADMIN?.enabled) return;
+        const own=worldSave.ownedCars.includes(i),sel=worldSave.selectedCar===i,short=c.price-worldSave.coins;
         const card=document.createElement('div');card.className='world-card car-card'+(sel?' selected':'');
-        const buyLabel=sel?'目前駕駛':own?'使用這台':short>0?'金幣不足 · 差 '+short.toLocaleString():'🪙 '+c.price.toLocaleString()+' 解鎖';
-        card.innerHTML=`<div class="car-swatch">${carArtwork(c,i)}</div><h3>${String(i+1).padStart(2,'0')} · ${c.name}</h3><p>${c.desc}</p><div class="car-meta"><span>${c.className}</span><span>性能 ${c.power} · 動力 ${Math.round((1+Math.pow(Math.max(0,Math.min(1,(c.power-100)/122)),1.15)*1.35)*100)}%</span></div><div class="car-actions"><button class="world-action preview-car-btn" type="button">查看展示</button><button class="world-action ${sel?'primary':''} buy-car-btn" type="button" ${!own&&short>0?'disabled':''}>${buyLabel}</button></div><div class="car-price-note">${own?'已收藏':('解鎖價格：🪙 '+c.price.toLocaleString())}</div>`;
+        const buyLabel=sel?'目前駕駛':own?'使用這台':c.adminOnly?'管理員專用':short>0?'金幣不足 · 差 '+short.toLocaleString():'🪙 '+c.price.toLocaleString()+' 解鎖';
+        card.innerHTML=`<div class="car-swatch">${carArtwork(c,i)}</div><h3>${String(i+1).padStart(2,'0')} · ${c.name}</h3><p>${c.desc}</p><div class="car-meta"><span>${c.className}</span><span>性能 ${c.power} · 動力 ${Math.round((1+Math.pow(Math.max(0,Math.min(1,(c.power-100)/122)),1.15)*1.35)*100)}%</span></div><div class="car-actions"><button class="world-action preview-car-btn" type="button">查看展示</button><button class="world-action ${sel?'primary':''} buy-car-btn" type="button" ${!own&&short>0&&!c.adminOnly?'disabled':''}>${buyLabel}</button></div><div class="car-price-note">${own?'已收藏':c.adminOnly?'僅管理員可用':('解鎖價格：🪙 '+c.price.toLocaleString())}</div>`;
         card.querySelector('.preview-car-btn').onclick=()=>{previewGarageCar(i);worldToast('展示中：'+c.name);};
         card.querySelector('.buy-car-btn').onclick=()=>purchaseOrSelectCar(i);
         garage.appendChild(card);
@@ -3603,6 +3838,8 @@
       });
     }
     function applyRemotePlayers(playersMap, myUid) {
+      // 大廳不必同步 3D 車模，比賽中才更新
+      if (!mpRace.active) return;
       const others = playersMap || {};
       Object.keys(remoteCarMeshes).forEach(uid => {
         if (!others[uid] || uid === myUid) {
@@ -3620,14 +3857,22 @@
           car.root.position.set(p.x || 0, 0, p.z || 0);
         }
         const mesh = remoteCarMeshes[uid];
-        mesh.position.x += ((Number(p.x) || 0) - mesh.position.x) * 0.35;
-        mesh.position.z += ((Number(p.z) || 0) - mesh.position.z) * 0.35;
+        const tx = Number(p.x) || 0;
+        const tz = Number(p.z) || 0;
+        // 距離太近就跳過，減少每幀計算
+        if (Math.abs(tx - mesh.position.x) < 0.02 && Math.abs(tz - mesh.position.z) < 0.02) return;
+        mesh.position.x += (tx - mesh.position.x) * 0.35;
+        mesh.position.z += (tz - mesh.position.z) * 0.35;
       });
     }
     function startRaceFromRoom(mapId) {
       document.getElementById('world-panel')?.classList.remove('open');
       document.getElementById('start-modal')?.classList.add('hidden');
-      document.getElementById('race-result-modal')?.classList.add('hidden');
+      const resultModal = document.getElementById('race-result-modal');
+      if (resultModal) {
+        resultModal.classList.add('hidden');
+        resultModal.style.display = '';
+      }
       const map = WORLD_MAPS.find(m => m.id === mapId);
       if (map) {
         scene.background.setHex(map.sky);
@@ -3644,8 +3889,47 @@
       mpRace.penaltyTimer = 0;
       mpRace.myPlace = 0;
       mpRace.myPrize = 0;
+      // 先鎖車：等全員進場 + 倒數 3 秒
+      mpRace.canDrive = false;
+      mpRace.syncing = true;
+      mpRace.countdownLeft = 0;
+      mpRace.goAt = 0;
       resetGame(true);
-      worldToast('比賽開始！終點 2.5 公里・一撞出局・車流更多');
+      // 一進賽道就把速度歸零，避免搶跑
+      phys.speed = 0;
+      phys.throttle = 0;
+      updateMpCountdownUI();
+      worldToast('已進入賽道，等待其他車手…');
+      if (typeof window.MUTOU_MP?.onRaceSceneReady === 'function') {
+        window.MUTOU_MP.onRaceSceneReady();
+      }
+    }
+
+    function applyRaceSyncState(state) {
+      // state: { phase: 'sync'|'countdown'|'go', goAt: number }
+      if (!mpRace.active) return;
+      if (state.phase === 'go' || (state.goAt && Date.now() >= state.goAt)) {
+        mpRace.syncing = false;
+        mpRace.canDrive = true;
+        mpRace.countdownLeft = 0;
+        mpRace.goAt = 0;
+        updateMpCountdownUI();
+        showNotif('GO!', 'combo');
+        return;
+      }
+      if (state.phase === 'countdown' && state.goAt) {
+        mpRace.syncing = false;
+        mpRace.goAt = state.goAt;
+        mpRace.countdownLeft = Math.max(0, (state.goAt - Date.now()) / 1000);
+        mpRace.canDrive = false;
+        updateMpCountdownUI();
+        return;
+      }
+      // sync
+      mpRace.syncing = true;
+      mpRace.canDrive = false;
+      mpRace.countdownLeft = 0;
+      updateMpCountdownUI();
     }
     function endMpRaceLocal() {
       mpRace.active = false;
@@ -3669,13 +3953,16 @@
           x: phys.x, z: phys.z, speed: phys.speed, hp: gameState.hp,
           carIndex: worldSave.selectedCar || 0, phase: gameState.phase,
           name: worldSave.driverName || '', mapId: worldSave.selectedMap || 'sunset',
-          finished: mpRace.finished, distanceM: gameState.distanceM
+          finished: mpRace.finished, distanceM: gameState.distanceM,
+          canDrive: mpRace.canDrive
         };
       },
       applyRemotePlayers, clearRemoteCars, startRaceFromRoom, endMpRaceLocal, awardMpPrize,
+      applyRaceSyncState,
       showRaceResults: (results, myUid, opts) => showRaceResults(results, myUid, opts),
       enterSpectateMode,
       isMultiplayerRace: () => mpRace.active,
+      onRaceSceneReady: null,
       getWorldCars: () => WORLD_CARS,
       getDriverName: () => worldSave.driverName || '',
       reportFinish: null
@@ -3685,10 +3972,16 @@
       enterSpectateMode();
     });
     document.getElementById('btn-race-result-ok')?.addEventListener('click', () => {
-      document.getElementById('race-result-modal')?.classList.add('hidden');
+      const modal = document.getElementById('race-result-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.style.display = '';
+      }
       mpRace.active = false;
       mpRace.spectating = false;
       mpRace.finished = false;
+      mpRace.canDrive = true;
+      mpRace.syncing = false;
       resetGame(false);
       document.getElementById('world-panel')?.classList.add('open');
       // 回到多人連線房間頁（大廳）
@@ -3751,6 +4044,19 @@
       if (window.MUTOU_MP && typeof window.MUTOU_MP.onFrame === 'function') {
         window.MUTOU_MP.onFrame(now);
       }
+      if (window.MUTOU_ADMIN?.update) window.MUTOU_ADMIN.update(dt);
+      // 開賽倒數計時
+      if (mpRace.active && !mpRace.canDrive && mpRace.goAt) {
+        mpRace.countdownLeft = Math.max(0, (mpRace.goAt - Date.now()) / 1000);
+        if (mpRace.countdownLeft <= 0) {
+          mpRace.canDrive = true;
+          mpRace.syncing = false;
+          showNotif('GO!', 'combo');
+        }
+        updateMpCountdownUI();
+      } else if (mpRace.active && mpRace.syncing) {
+        updateMpCountdownUI();
+      }
       if(garagePreviewRenderer&&garagePreviewScene&&garagePreviewCar&&document.getElementById('world-panel').classList.contains('open')){
         garagePreviewCar.root.rotation.y+=dt*.22;
         const canvas=document.getElementById('garage-preview');
@@ -3801,6 +4107,11 @@
   let isHost = false;
   let multiplayerActive = false;
   let lastSyncTime = 0;
+  let lastLobbyUiKey = "";
+  let lastServerRenderAt = 0;
+  let hostPhaseLock = ""; // 避免房主重複寫 countdown/go
+  const SYNC_INTERVAL_RACE_MS = 160;   // 比賽中位置同步間隔
+  const SYNC_INTERVAL_LOBBY_MS = 999999; // 大廳不同步位置
 
   function generateRoomCode() {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -3809,45 +4120,153 @@
     return code;
   }
 
+  function lobbyUiKey(roomData) {
+    if (!roomData) return currentRoomId || "none";
+    const players = roomData.players || {};
+    const parts = Object.keys(players).sort().map(uid => {
+      const p = players[uid] || {};
+      return `${uid}:${p.name || ""}:${p.carIndex || 0}:${p.raceLoaded ? 1 : 0}`;
+    });
+    return [
+      currentRoomId || "",
+      roomData.status || "",
+      roomData.racePhase || "",
+      roomData.hostUid || "",
+      parts.join("|")
+    ].join("::");
+  }
+
   function updateMultiplayerUI(roomData) {
     const statusEl = document.getElementById("mp-status");
+    const badgeEl = document.getElementById("mp-status-badge");
     const lobbyEl = document.getElementById("mp-lobby");
     const actionsEl = document.getElementById("mp-actions");
     const codeEl = document.getElementById("mp-room-code");
+    const phaseEl = document.getElementById("mp-room-phase");
     const listEl = document.getElementById("mp-player-list");
     const startBtn = document.getElementById("mp-start-btn");
     if (!statusEl) return;
+
+    // 資料沒變就不重繪 DOM
+    const key = lobbyUiKey(roomData);
+    if (key === lastLobbyUiKey && currentRoomId) return;
+    lastLobbyUiKey = key;
+
     if (!currentRoomId) {
+      lastLobbyUiKey = "none";
       statusEl.textContent = "尚未加入房間。從伺服器列表點「加入」，或自己建立房間。";
+      if (badgeEl) {
+        badgeEl.textContent = "瀏覽伺服器";
+        badgeEl.style.borderColor = "#38bdf855";
+        badgeEl.style.background = "#0c4a6e55";
+        badgeEl.style.color = "#e0f2fe";
+      }
       if (lobbyEl) lobbyEl.style.display = "none";
       if (actionsEl) actionsEl.style.display = "block";
       return;
     }
+
     if (actionsEl) actionsEl.style.display = "none";
     if (lobbyEl) lobbyEl.style.display = "block";
     if (codeEl) codeEl.textContent = currentRoomId;
+
     if (roomData) {
       const players = roomData.players || {};
       const cars = (window.MUTOU_MP && window.MUTOU_MP.getWorldCars && window.MUTOU_MP.getWorldCars()) || [];
+      const n = Object.keys(players).length;
+      const status = roomData.status || "waiting";
+      const racePhase = roomData.racePhase || "";
+
       if (listEl) {
-        listEl.innerHTML = Object.entries(players).map(([uid, p]) => {
+        listEl.innerHTML = Object.entries(players).map(([uid, p], idx) => {
           const isMe = uid === auth.currentUser?.uid;
+          const isRoomHost = roomData.hostUid === uid;
           const carName = cars[p.carIndex]?.name || "車輛";
-          const hostTag = roomData.hostUid === uid ? "（房主）" : "";
-          return `<div style="padding:8px 0;border-bottom:1px solid #ffffff15">${isMe ? "➤ " : ""}${p.name || "車手"} · ${carName}${hostTag}</div>`;
+          const loaded = !!p.raceLoaded;
+          let tag = "待機";
+          let tagColor = "#94a3b8";
+          if (status === "racing" && racePhase === "sync") {
+            tag = loaded ? "已進賽道" : "進入中…";
+            tagColor = loaded ? "#4ade80" : "#fbbf24";
+          } else if (status === "racing") {
+            tag = "比賽中";
+            tagColor = "#38bdf8";
+          } else if (status === "finished") {
+            tag = "本場結束";
+            tagColor = "#fde68a";
+          }
+          // Roblox 風格藍色認證勾勾（名字旁邊）
+          const blueCheck = `<span title="已驗證車手" style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:6px;vertical-align:middle;flex-shrink:0">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="8" cy="8" r="8" fill="#00A2FF"/>
+              <path d="M4.2 8.2 L6.6 10.6 L11.8 5.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>`;
+          return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;background:${isMe ? "#0e749033" : "#ffffff0a"};border:1px solid ${isMe ? "#38bdf866" : "#ffffff14"}">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0">
+              <div style="width:36px;height:36px;border-radius:10px;background:#1e293b;display:flex;align-items:center;justify-content:center;font-weight:900">${idx + 1}</div>
+              <div style="min-width:0">
+                <div style="font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center">
+                  <span>${isMe ? "➤ " : ""}${p.name || "車手"}</span>${blueCheck}${isRoomHost ? "<span style='margin-left:4px'>👑</span>" : ""}
+                </div>
+                <div style="font-size:12px;color:#94a3b8">${carName}</div>
+              </div>
+            </div>
+            <div style="font-size:12px;font-weight:800;color:${tagColor};flex-shrink:0">${tag}</div>
+          </div>`;
         }).join("");
       }
-      // 等待中或已結束都可再開始（續比），比賽進行中隱藏
-      const canStart = isHost && (roomData.status === "waiting" || roomData.status === "finished");
+
+      const canStart = isHost && (status === "waiting" || status === "finished");
       if (startBtn) {
         startBtn.style.display = canStart ? "block" : "none";
-        startBtn.textContent = roomData.status === "finished" ? "再來一場（續比）" : "開始比賽";
+        startBtn.textContent = status === "finished" ? "🏁 再來一場（續比）" : "🏁 開始比賽";
       }
-      const n = Object.keys(players).length;
-      if (roomData.status === "waiting") statusEl.textContent = `等待中 · ${n} 位車手`;
-      else if (roomData.status === "racing") statusEl.textContent = `比賽進行中 · ${n} 位車手`;
-      else if (roomData.status === "finished") statusEl.textContent = `本場已結束 · 房主可按續比 · ${n} 位車手`;
-      else statusEl.textContent = `房間中 · ${n} 位車手`;
+
+      let phaseText = "等待中";
+      let badgeText = `房間中 · ${n} 人`;
+      let badgeBg = "#14532d55";
+      let badgeBorder = "#4ade8055";
+      let badgeColor = "#bbf7d0";
+      if (status === "waiting") {
+        phaseText = "等待開賽";
+        statusEl.textContent = `房間 ${currentRoomId} · ${n} 位車手 · 房主可開始比賽`;
+      } else if (status === "racing" && racePhase === "sync") {
+        phaseText = "同步進場中";
+        badgeText = "等待全員進畫面";
+        badgeBg = "#713f1255";
+        badgeBorder = "#fbbf2455";
+        badgeColor = "#fde68a";
+        statusEl.textContent = `正在等待所有車手進入賽道…（${n} 人）`;
+      } else if (status === "racing" && racePhase === "countdown") {
+        phaseText = "倒數中";
+        badgeText = "倒數 3 秒";
+        badgeBg = "#7c2d1255";
+        badgeBorder = "#fb923c55";
+        badgeColor = "#fdba74";
+        statusEl.textContent = "即將開賽，倒數中";
+      } else if (status === "racing") {
+        phaseText = "比賽進行中";
+        badgeText = "比賽中";
+        badgeBg = "#1e3a8a55";
+        badgeBorder = "#60a5fa55";
+        badgeColor = "#bfdbfe";
+        statusEl.textContent = `比賽進行中 · ${n} 位車手`;
+      } else if (status === "finished") {
+        phaseText = "本場結束／可續比";
+        badgeText = "已結束";
+        badgeBg = "#3b076455";
+        badgeBorder = "#c084fc55";
+        badgeColor = "#e9d5ff";
+        statusEl.textContent = `本場已結束 · 房主可按續比 · ${n} 位車手`;
+      }
+      if (phaseEl) phaseEl.textContent = phaseText;
+      if (badgeEl) {
+        badgeEl.textContent = badgeText;
+        badgeEl.style.background = badgeBg;
+        badgeEl.style.borderColor = badgeBorder;
+        badgeEl.style.color = badgeColor;
+      }
     }
   }
 
@@ -3859,12 +4278,14 @@
       return;
     }
     box.innerHTML = rows.map(r => `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin:6px 0;border-radius:12px;background:#ffffff0c;border:1px solid #ffffff18">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin:8px 0;border-radius:14px;background:linear-gradient(120deg,#0b2037aa,#111827aa);border:1px solid #38bdf833">
         <div style="min-width:0">
-          <div style="font-weight:800">${r.id} <span style="color:#94a3b8;font-weight:600;font-size:12px">· ${r.statusLabel}</span></div>
-          <div style="font-size:12px;color:#94a3b8;margin-top:2px">房主 ${r.hostName} · ${r.count}/${r.maxP} 人</div>
+          <div style="font-weight:900;letter-spacing:1px">${r.id}
+            <span style="margin-left:8px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;background:#14532d55;color:#86efac;border:1px solid #4ade8055">${r.statusLabel}</span>
+          </div>
+          <div style="font-size:12px;color:#94a3b8;margin-top:4px">房主 ${r.hostName} · ${r.count}/${r.maxP} 人</div>
         </div>
-        <button class="world-action primary mp-quick-join" type="button" data-room="${r.id}" style="width:auto;margin:0;padding:8px 14px;flex-shrink:0">加入</button>
+        <button class="world-action primary mp-quick-join" type="button" data-room="${r.id}" style="width:auto;margin:0;padding:10px 16px;flex-shrink:0">加入</button>
       </div>
     `).join("");
     box.querySelectorAll(".mp-quick-join").forEach(btn => {
@@ -3900,35 +4321,30 @@
   async function refreshServerList() {
     const box = document.getElementById("mp-server-list");
     if (!box) return;
+    // 已在房間內不搜列表
+    if (currentRoomId) return;
     if (!auth.currentUser) {
       box.innerHTML = `<p class="world-note">請先登入後再搜尋房間（訪客無法使用多人）</p>`;
       return;
     }
+    // 避免連點重新搜尋刷爆
+    const now = Date.now();
+    if (now - lastServerRenderAt < 600 && serverListUnsub) {
+      worldToast("搜尋太頻繁，稍候再試");
+      return;
+    }
+    lastServerRenderAt = now;
     box.innerHTML = `<p class="world-note">搜尋中…</p>`;
     try {
-      // 即時監聽整個 rooms 集合（比單次 get 穩）
       if (serverListUnsub) {
         serverListUnsub();
         serverListUnsub = null;
       }
-      serverListUnsub = onSnapshot(
-        query(roomsCol, limit(50)),
-        (snap) => {
-          const rows = roomsSnapToRows(snap);
-          renderServerRows(rows);
-          if (!rows.length) {
-            // 保留提示
-          }
-        },
-        (err) => {
-          console.error(err);
-          box.innerHTML = `<p class="world-note">搜尋失敗：${err.code || err.message}。請確認 Firestore 規則允許已登入使用者讀取 rooms 集合。</p>`;
-        }
-      );
-      // 同時做一次 getDocs 當備援
-      const snap = await getDocs(query(roomsCol, limit(50)));
-      renderServerRows(roomsSnapToRows(snap));
-      worldToast(`已搜尋房間（找到 ${roomsSnapToRows(snap).length} 間可加入）`);
+      // 單次讀取即可；進房後會自動取消。需要即時再按重新搜尋
+      const snap = await getDocs(query(roomsCol, limit(24)));
+      const rows = roomsSnapToRows(snap);
+      renderServerRows(rows);
+      worldToast(`已搜尋房間（找到 ${rows.length} 間可加入）`);
     } catch (e) {
       console.error(e);
       box.innerHTML = `<p class="world-note">搜尋失敗：${e.code || e.message || "權限或網路錯誤"}。規則需允許 read rooms。</p>`;
@@ -3937,6 +4353,12 @@
 
   function listenToRoom(roomId) {
     if (currentRoomUnsub) currentRoomUnsub();
+    hostPhaseLock = "";
+    // 進房後關掉伺服器列表監聽，省讀取
+    if (serverListUnsub) {
+      serverListUnsub();
+      serverListUnsub = null;
+    }
     currentRoomUnsub = onSnapshot(doc(roomsCol, roomId), (snap) => {
       if (!snap.exists()) {
         worldToast("房間已解散");
@@ -3945,41 +4367,68 @@
       }
       const data = snap.data();
       const myUid = auth.currentUser?.uid;
-      if (window.MUTOU_MP && window.MUTOU_MP.applyRemotePlayers) {
+      const isRacing = data.status === "racing";
+
+      // 只有比賽中才套用遠端車位置（大廳省效能）
+      if (isRacing && window.MUTOU_MP?.applyRemotePlayers) {
         window.MUTOU_MP.applyRemotePlayers(data.players || {}, myUid);
       }
-      if (data.status === "racing") {
+
+      if (isRacing) {
         const token = data.startedAt?.seconds || data.startedAt?.toMillis?.() || JSON.stringify(data.startedAt) || "race";
-        // 新一場（含續比）用 startedAt 當標記，強制全員重新開跑
         if (window._mpRaceToken !== token) {
           window._mpRaceToken = token;
           window._mpAwarded = false;
           window._mpResultsShown = false;
-          document.getElementById("race-result-modal")?.classList.add("hidden");
+          hostPhaseLock = "";
+          const rm = document.getElementById("race-result-modal");
+          if (rm) { rm.classList.add("hidden"); rm.style.display = ""; }
           window.MUTOU_MP?.startRaceFromRoom?.(data.mapId || "sunset");
         }
+
+        const playersMap = data.players || {};
+        const playerIds = Object.keys(playersMap);
+        const allLoaded = playerIds.length > 0 && playerIds.every(id => !!playersMap[id]?.raceLoaded);
+        const phase = data.racePhase || "sync";
+
+        if (phase === "sync" && allLoaded && isHost && hostPhaseLock !== "countdown") {
+          hostPhaseLock = "countdown";
+          updateDoc(doc(roomsCol, roomId), {
+            racePhase: "countdown",
+            goAt: Date.now() + 3000
+          }).catch(console.warn);
+        }
+
+        if (phase === "countdown" && data.goAt) {
+          window.MUTOU_MP?.applyRaceSyncState?.({ phase: "countdown", goAt: Number(data.goAt) });
+          if (Date.now() >= Number(data.goAt)) {
+            window.MUTOU_MP?.applyRaceSyncState?.({ phase: "go", goAt: Number(data.goAt) });
+            if (isHost && hostPhaseLock !== "go") {
+              hostPhaseLock = "go";
+              updateDoc(doc(roomsCol, roomId), { racePhase: "go" }).catch(() => {});
+            }
+          }
+        } else if (phase === "go") {
+          window.MUTOU_MP?.applyRaceSyncState?.({ phase: "go", goAt: Number(data.goAt) || Date.now() });
+        } else if (phase === "sync") {
+          window.MUTOU_MP?.applyRaceSyncState?.({ phase: "sync" });
+        }
       }
-      // 排名：完賽者可看榜／觀戰／回大廳；其他人繼續跑
+
       if (Array.isArray(data.finishResults) && data.finishResults.length > 0) {
-        const myUid = auth.currentUser?.uid;
-        // 用時間重算名次，避免兩個第 1 名
-        const normalized = (window.MUTOU_MP && typeof window.normalizeFinishResults === "function")
-          ? window.normalizeFinishResults(data.finishResults)
-          : (() => {
-              const byUid = new Map();
-              data.finishResults.forEach(r => {
-                if (!r?.uid) return;
-                const prev = byUid.get(r.uid);
-                if (!prev || (Number(r.at) || 0) < (Number(prev.at) || Infinity)) byUid.set(r.uid, r);
-              });
-              return [...byUid.values()]
-                .sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0))
-                .map((r, i) => ({
-                  ...r,
-                  place: i + 1,
-                  coins: i + 1 === 1 ? 15000 : i + 1 === 2 ? 10000 : i + 1 === 3 ? 5000 : 0
-                }));
-            })();
+        const byUid = new Map();
+        data.finishResults.forEach(r => {
+          if (!r?.uid) return;
+          const prev = byUid.get(r.uid);
+          if (!prev || (Number(r.at) || 0) < (Number(prev.at) || Infinity)) byUid.set(r.uid, r);
+        });
+        const normalized = [...byUid.values()]
+          .sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0))
+          .map((r, i) => ({
+            ...r,
+            place: i + 1,
+            coins: i + 1 === 1 ? 15000 : i + 1 === 2 ? 10000 : i + 1 === 3 ? 5000 : 0
+          }));
         const mine = normalized.find(r => r.uid === myUid);
         const playerCount = Object.keys(data.players || {}).length;
         const allDone = data.status === "finished" || normalized.length >= playerCount;
@@ -3988,7 +4437,9 @@
           window.MUTOU_MP.awardMpPrize(mine.place, mine.coins || 0);
         }
         if (mine && window.MUTOU_MP?.showRaceResults) {
-          if (!window._mpResultsShown || allDone) {
+          const resultKey = normalized.map(r => `${r.uid}:${r.place}`).join(",") + (allDone ? ":done" : "");
+          if (window._mpResultKey !== resultKey) {
+            window._mpResultKey = resultKey;
             window._mpResultsShown = true;
             window.MUTOU_MP.showRaceResults(normalized, myUid, { allDone });
           }
@@ -4079,6 +4530,8 @@
     } catch (e) { console.warn(e); }
     if (currentRoomUnsub) { currentRoomUnsub(); currentRoomUnsub = null; }
     currentRoomId = null; isHost = false; multiplayerActive = false;
+    lastLobbyUiKey = "";
+    hostPhaseLock = "";
     if (window.MUTOU_MP && window.MUTOU_MP.clearRemoteCars) window.MUTOU_MP.clearRemoteCars();
     updateMultiplayerUI();
     worldToast("已離開房間");
@@ -4088,14 +4541,48 @@
     if (!isHost || !currentRoomId) return;
     window._mpAwarded = false;
     window._mpResultsShown = false;
+    window._mpRaceToken = null;
+    // 先進入 sync：等每位玩家 raceLoaded，再倒數 3 秒
+    const snap = await getDoc(doc(roomsCol, currentRoomId));
+    const players = snap.exists() ? (snap.data().players || {}) : {};
+    const cleared = {};
+    Object.keys(players).forEach(uid => {
+      cleared[`players.${uid}.raceLoaded`] = false;
+    });
     await updateDoc(doc(roomsCol, currentRoomId), {
       status: "racing",
+      racePhase: "sync",
+      goAt: null,
       startedAt: serverTimestamp(),
       finishResults: [],
-      raceDistanceM: 2500
+      raceDistanceM: 2500,
+      ...cleared
     });
-    worldToast("比賽開始！結束後可再按「再來一場」續比");
+    worldToast("已發出開賽：等待所有人進入畫面後倒數 3 秒");
   }
+
+  async function markRaceLoaded() {
+    if (!currentRoomId || !auth.currentUser) return;
+    const uid = auth.currentUser.uid;
+    try {
+      await updateDoc(doc(roomsCol, currentRoomId), {
+        [`players.${uid}.raceLoaded`]: true,
+        [`players.${uid}.lastUpdate`]: serverTimestamp()
+      });
+    } catch (e) {
+      console.warn(e);
+    }
+  }
+
+  // 遊戲進賽道後回報
+  function bindRaceReady() {
+    if (window.MUTOU_MP) {
+      window.MUTOU_MP.onRaceSceneReady = () => {
+        markRaceLoaded();
+      };
+    } else setTimeout(bindRaceReady, 200);
+  }
+  bindRaceReady();
 
   async function reportFinish(payload) {
     if (!currentRoomId || !auth.currentUser) return;
@@ -4154,17 +4641,21 @@
 
   function syncMyPosition(now) {
     if (!multiplayerActive || !currentRoomId || !auth.currentUser) return;
-    if (now - lastSyncTime < 90) return;
-    lastSyncTime = now;
     const local = window.MUTOU_MP && window.MUTOU_MP.getLocalState ? window.MUTOU_MP.getLocalState() : null;
     if (!local || local.phase !== "playing") return;
+    // 大廳 / 未開跑 / 完賽 / 觀戰：不同步位置，省寫入
+    const inRaceDriving = window.MUTOU_MP?.isMultiplayerRace?.() && local.canDrive !== false
+      && !local.finished;
+    if (!inRaceDriving) return;
+    if (now - lastSyncTime < SYNC_INTERVAL_RACE_MS) return;
+    lastSyncTime = now;
     const uid = auth.currentUser.uid;
+    // 不每幀寫 serverTimestamp，減少伺服器負載
     updateDoc(doc(roomsCol, currentRoomId), {
       [`players.${uid}.x`]: local.x,
       [`players.${uid}.z`]: local.z,
       [`players.${uid}.speed`]: local.speed,
-      [`players.${uid}.hp`]: local.hp,
-      [`players.${uid}.lastUpdate`]: serverTimestamp()
+      [`players.${uid}.hp`]: local.hp
     }).catch(() => {});
   }
 
