@@ -1098,7 +1098,7 @@
           </div>
         </div>
       </section>
-      <p class="world-note">存檔使用此瀏覽器的 本機存檔。清除瀏覽器資料或換裝置，進度不會自動同步。</p>
+      <p class="world-note">使用 Firebase 登入後，金幣／車輛／地圖會同步到雲端。訪客模式只存在本機，換裝置不會帶著走。</p>
     </div>
   </div>
   <div id="world-toast"></div>
@@ -1147,9 +1147,9 @@
     const CAR_HALF_LENGTH = 2.32;
     const MAX_PLAYABLE_X = GUARDRAIL_X - CAR_HALF_WIDTH - 0.15;
 
-    // 6-speed gearbox tuning
+    // 6-speed gearbox tuning（檔位極速全域 +15%）
     const GEAR_RATIOS = [0, 3.45, 2.38, 1.74, 1.32, 1.04, 0.84];
-    const GEAR_MAX_KMH = [0, 74, 122, 174, 224, 272, 318];
+    const GEAR_MAX_KMH = [0, 85, 140, 200, 258, 313, 366];
     const IDLE_RPM = 950;
     const REDLINE_RPM = 8000;
 
@@ -3065,7 +3065,8 @@
             const gearMult = phys.gear >= 1 ? GEAR_RATIOS[phys.gear] : 2.5;
             const shiftFactor = phys.shiftCutTimer > 0 ? 0.35 : 1.0;
             // Drive force scaled for ~305 km/h top speed & punchy supercar 0-100 in ~3.1s
-            longForce += phys.throttle * 5900 * gearMult * torqueCurve * shiftFactor * getSelectedPowerMultiplier();
+            // 引擎推力全域 +15%
+            longForce += phys.throttle * 6785 * gearMult * torqueCurve * shiftFactor * getSelectedPowerMultiplier();
           }
         }
 
@@ -3736,17 +3737,29 @@
     if(worldSave.missionDay!==dayKey){worldSave.missionDay=dayKey;worldSave.missions={distance:0,fast:0,near:0,claimed:[]};}
     if(!worldSave.missions)worldSave.missions={distance:0,fast:0,near:0,claimed:[]};
     worldSave.missions.claimed=worldSave.missions.claimed||[];
-    function saveWorld(){try{本機存檔.setItem(worldSaveKey,JSON.stringify(worldSave));}catch(e){}}
+    let cloudSaveTimer = null;
+    let cloudSyncReady = false; // 登入並拉完雲端後才上傳，避免本機空白蓋掉雲端
+    function saveWorld(){
+      try{本機存檔.setItem(worldSaveKey,JSON.stringify(worldSave));}catch(e){}
+      // 已登入 Firebase 時，延遲寫入雲端（避免每幀狂寫）
+      if (cloudSyncReady && window.MUTOU_CLOUD?.pushProgress) {
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = setTimeout(() => {
+          window.MUTOU_CLOUD.pushProgress().catch(err => console.warn('cloud save', err));
+        }, 900);
+      }
+    }
     function worldToast(msg){const el=document.getElementById('world-toast');el.textContent=msg;el.style.display='block';clearTimeout(worldToast.timer);worldToast.timer=setTimeout(()=>el.style.display='none',Math.max(2200,msg.length*120));}
     function worldCoins(n){worldSave.coins+=n;saveWorld();renderWorld();}
     function getSelectedPowerProgress(){const spec=WORLD_CARS[worldSave.selectedCar]||WORLD_CARS[0];return Math.max(0,Math.min(1,(spec.power-100)/122));}
     // 入門車維持原本手感；高價車逐級拉開差距，頂級車約有 2.35 倍輸出。
-    function getSelectedPowerMultiplier(){return 1+Math.pow(getSelectedPowerProgress(),1.15)*1.35;}
+    // 全車加速度／動力再 +15%
+    function getSelectedPowerMultiplier(){return (1+Math.pow(getSelectedPowerProgress(),1.15)*1.35) * 1.15;}
     function getSelectedSpeedMultiplier(){
       const base = 1 + getSelectedPowerProgress() * 0.20;
       const car = WORLD_CARS[worldSave.selectedCar];
-      // 管理員車本身再快一截；開無限速度再疊加
-      let m = base;
+      // 管理員車本身再快一截；開無限速度再疊加；全域極速 +15%
+      let m = base * 1.15;
       if (car?.adminOnly && window.MUTOU_ADMIN?.enabled) m *= 1.55;
       if (window.MUTOU_ADMIN?.godSpeed) m *= 4.5;
       return m;
@@ -4079,7 +4092,80 @@
       onRaceSceneReady: null,
       getWorldCars: () => WORLD_CARS,
       getDriverName: () => worldSave.driverName || '',
-      reportFinish: null
+      reportFinish: null,
+      getProgressForCloud() {
+        return {
+          coins: worldSave.coins,
+          ownedCars: worldSave.ownedCars,
+          selectedCar: worldSave.selectedCar,
+          previewCar: worldSave.previewCar,
+          ownedMaps: worldSave.ownedMaps,
+          selectedMap: worldSave.selectedMap,
+          driverName: worldSave.driverName,
+          lastClaim: worldSave.lastClaim,
+          streak: worldSave.streak,
+          missionDay: worldSave.missionDay,
+          missions: worldSave.missions,
+          adminUnlocked: worldSave.adminUnlocked,
+          adminGodSpeed: worldSave.adminGodSpeed,
+          adminHammer: worldSave.adminHammer,
+          savedAt: Date.now()
+        };
+      },
+      applyCloudProgress(progress) {
+        if (!progress || typeof progress !== 'object') return false;
+        if (progress.coins != null) worldSave.coins = Math.max(0, Number(progress.coins) || 0);
+        if (Array.isArray(progress.ownedCars)) {
+          worldSave.ownedCars = [...new Set(progress.ownedCars.map(Number).filter(i => Number.isInteger(i) && i >= 0 && i < WORLD_CARS.length))];
+          if (!worldSave.ownedCars.length) worldSave.ownedCars = [0];
+        }
+        if (progress.selectedCar != null && WORLD_CARS[Number(progress.selectedCar)]) {
+          worldSave.selectedCar = Number(progress.selectedCar);
+        }
+        if (progress.previewCar != null && WORLD_CARS[Number(progress.previewCar)]) {
+          worldSave.previewCar = Number(progress.previewCar);
+        }
+        if (Array.isArray(progress.ownedMaps)) {
+          worldSave.ownedMaps = [...new Set(progress.ownedMaps.map(String))];
+          if (!worldSave.ownedMaps.includes('sunset')) worldSave.ownedMaps.push('sunset');
+        }
+        if (progress.selectedMap) worldSave.selectedMap = String(progress.selectedMap);
+        if (progress.driverName) worldSave.driverName = String(progress.driverName).slice(0, 16);
+        if (progress.lastClaim != null) worldSave.lastClaim = progress.lastClaim;
+        if (progress.streak != null) worldSave.streak = Number(progress.streak) || 0;
+        if (progress.missionDay != null) worldSave.missionDay = progress.missionDay;
+        if (progress.missions && typeof progress.missions === 'object') {
+          worldSave.missions = {
+            distance: Number(progress.missions.distance) || 0,
+            fast: Number(progress.missions.fast) || 0,
+            near: Number(progress.missions.near) || 0,
+            claimed: Array.isArray(progress.missions.claimed) ? progress.missions.claimed : []
+          };
+        }
+        if (progress.adminUnlocked != null) worldSave.adminUnlocked = !!progress.adminUnlocked;
+        if (progress.adminGodSpeed != null) worldSave.adminGodSpeed = !!progress.adminGodSpeed;
+        if (progress.adminHammer != null) worldSave.adminHammer = !!progress.adminHammer;
+        // 寫本機，先不要觸發上傳
+        try { 本機存檔.setItem(worldSaveKey, JSON.stringify(worldSave)); } catch (_) {}
+        if (window.MUTOU_ADMIN) {
+          window.MUTOU_ADMIN.enabled = !!worldSave.adminUnlocked;
+          window.MUTOU_ADMIN.godSpeed = !!worldSave.adminGodSpeed;
+          window.MUTOU_ADMIN.hammer = !!worldSave.adminHammer;
+          window.MUTOU_ADMIN.refreshUI?.();
+        }
+        // 套用地圖色
+        const map = WORLD_MAPS.find(m => m.id === worldSave.selectedMap);
+        if (map) {
+          scene.background.setHex(map.sky);
+          scene.fog.color.setHex(map.sky);
+          groundMesh.material.color.setHex(map.ground);
+          roadMesh.material.color.setHex(map.road);
+        }
+        applyCarLook(playerCar, WORLD_CARS[worldSave.selectedCar] || WORLD_CARS[0], worldSave.selectedCar || 0);
+        renderWorld();
+        return true;
+      },
+      setCloudSyncReady(v) { cloudSyncReady = !!v; }
     };
 
     document.getElementById('btn-race-spectate')?.addEventListener('click', () => {
@@ -4224,9 +4310,6 @@
   const googleLoginButton = document.getElementById("crew-google-login");
 
   setPersistence(auth, browserLocalPersistence).catch(console.error);
-  onAuthStateChanged(auth, (user) => {
-    window.__mutouUid = user?.uid || null;
-  });
 
   // ========== 多人房間 ==========
   let currentRoomId = null;
@@ -4973,13 +5056,81 @@
 
   async function savePlayerProfile(user, preferredName) {
     const playerName = (preferredName || user.displayName || user.email?.split("@")[0] || "車手").trim();
-    await setDoc(doc(db, "players", user.uid), {
+    const payload = {
       name: playerName,
       email: user.email || "",
       photoURL: user.photoURL || "",
       lastLogin: serverTimestamp()
-    }, { merge: true });
+    };
+    // 附上目前進度（若有）
+    try {
+      if (window.MUTOU_MP?.getProgressForCloud) {
+        payload.progress = window.MUTOU_MP.getProgressForCloud();
+        payload.progressUpdatedAt = serverTimestamp();
+      }
+    } catch (_) {}
+    await setDoc(doc(db, "players", user.uid), payload, { merge: true });
     return playerName;
+  }
+
+  async function pullCloudProgress(user) {
+    const snap = await getDoc(doc(db, "players", user.uid));
+    if (!snap.exists()) return null;
+    return snap.data()?.progress || null;
+  }
+
+  async function pushCloudProgress() {
+    const user = auth.currentUser;
+    if (!user || !window.MUTOU_MP?.getProgressForCloud) return;
+    const progress = window.MUTOU_MP.getProgressForCloud();
+    await setDoc(doc(db, "players", user.uid), {
+      progress,
+      progressUpdatedAt: serverTimestamp()
+    }, { merge: true });
+  }
+
+  window.MUTOU_CLOUD = {
+    pushProgress: pushCloudProgress,
+    pullProgress: pullCloudProgress
+  };
+
+  async function afterFirebaseLogin(user, preferredName) {
+    window.__mutouUid = user.uid;
+    window.MUTOU_MP?.setCloudSyncReady?.(false);
+    let cloudProgress = null;
+    try {
+      cloudProgress = await pullCloudProgress(user);
+    } catch (e) {
+      console.warn(e);
+      worldToast("讀取雲端進度失敗，先使用本機資料（請檢查 Firestore 規則）");
+    }
+
+    if (cloudProgress && window.MUTOU_MP?.applyCloudProgress) {
+      // 雲端有進度 → 套用（換裝置才能同步）
+      window.MUTOU_MP.applyCloudProgress(cloudProgress);
+      worldToast("已從雲端載入進度（金幣／車輛／地圖）");
+    } else if (window.MUTOU_MP?.getProgressForCloud) {
+      // 雲端尚無進度 → 上傳本機
+      try {
+        await setDoc(doc(db, "players", user.uid), {
+          progress: window.MUTOU_MP.getProgressForCloud(),
+          progressUpdatedAt: serverTimestamp()
+        }, { merge: true });
+        worldToast("本機進度已上傳到雲端");
+      } catch (e) {
+        console.warn(e);
+        worldToast("上傳雲端失敗，請檢查 Firestore 規則是否允許寫入 players");
+      }
+    }
+
+    try {
+      await savePlayerProfile(user, preferredName);
+    } catch (e) {
+      console.warn(e);
+    }
+
+    window.MUTOU_MP?.setCloudSyncReady?.(true);
+    window.enterCrewHub(user.email || preferredName || "車手");
   }
 
   async function authenticate(mode) {
@@ -5005,9 +5156,8 @@
       const credential = mode === "register"
         ? await createUserWithEmailAndPassword(auth, email, password)
         : await signInWithEmailAndPassword(auth, email, password);
-      await savePlayerProfile(credential.user, playerName);
-      worldToast(mode === "register" ? "Firebase 雲端帳號建立成功！" : "登入成功！");
-      window.enterCrewHub(credential.user.email);
+      await afterFirebaseLogin(credential.user, playerName);
+      worldToast(mode === "register" ? "帳號建立並已同步雲端！" : "登入成功，進度已同步！");
     } catch (error) {
       showAuthError(error);
     } finally {
@@ -5026,20 +5176,36 @@
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
       const result = await signInWithPopup(auth, provider);
-      window.enterCrewHub(result.user.email);
-      try {
-        await savePlayerProfile(result.user, document.getElementById("driver-name").value.trim());
-        worldToast("Google 登入成功！玩家資料已同步到雲端。");
-      } catch (saveError) {
-        console.error("Firestore save error:", saveError);
-        worldToast("已登入，但雲端資料儲存失敗，請檢查 Firestore 安全規則。");
-      }
+      await afterFirebaseLogin(result.user, document.getElementById("driver-name").value.trim());
+      worldToast("Google 登入成功！進度已與雲端同步。");
     } catch (error) {
       showAuthError(error);
     } finally {
       googleLoginButton.disabled = false;
     }
   }
+
+  // 重新整理後若仍保持登入，自動拉雲端
+  onAuthStateChanged(auth, async (user) => {
+    window.__mutouUid = user?.uid || null;
+    if (!user) {
+      window.MUTOU_MP?.setCloudSyncReady?.(false);
+      return;
+    }
+    // 避免與手動登入流程搶跑：僅在已進車手中心時補同步
+    const home = document.getElementById("crew-home");
+    if (home && home.classList.contains("hidden")) {
+      try {
+        const progress = await pullCloudProgress(user);
+        if (progress && window.MUTOU_MP?.applyCloudProgress) {
+          window.MUTOU_MP.applyCloudProgress(progress);
+        }
+        window.MUTOU_MP?.setCloudSyncReady?.(true);
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+  });
 
   registerButton.onclick = () => authenticate("register");
   loginButton.onclick = () => authenticate("login");
